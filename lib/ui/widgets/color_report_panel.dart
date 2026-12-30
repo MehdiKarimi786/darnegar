@@ -1,0 +1,817 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart' as intl;
+
+import '../../l10n/app_localizations.dart';
+import '../../models/carpet_color_info.dart';
+import '../../models/color_analysis_report.dart';
+import '../../services/color_science.dart';
+import '../../state/studio_controller.dart';
+
+class ColorReportPanel extends StatelessWidget {
+  const ColorReportPanel({
+    super.key,
+    required this.controller,
+  });
+
+  final StudioController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final res = controller.result;
+
+    if (res == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.pie_chart_outline_rounded,
+                size: 48,
+                color: theme.colorScheme.outline,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                l10n.reportTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.emptySubtitle,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final report = res.report;
+    final langCode = Localizations.localeOf(context).languageCode;
+    final numFmt = intl.NumberFormat.decimalPattern();
+
+    String formatWeight(double grams) {
+      if (grams >= 1000) {
+        return '${(grams / 1000.0).toStringAsFixed(2)} ${l10n.kgUnit}';
+      }
+      return '${grams.toStringAsFixed(0)} ${l10n.gramsUnit}';
+    }
+
+    String harmonyLabel(ColorHarmonyType h) {
+      switch (h) {
+        case ColorHarmonyType.monochromatic:
+          return l10n.harmonyMonochromatic;
+        case ColorHarmonyType.analogous:
+          return l10n.harmonyAnalogous;
+        case ColorHarmonyType.complementary:
+          return l10n.harmonyComplementary;
+        case ColorHarmonyType.triadic:
+          return l10n.harmonyTriadic;
+        case ColorHarmonyType.polychromatic:
+          return l10n.harmonyPolychromatic;
+      }
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        // Header + Harmony Badge
+        Row(
+          children: [
+            Icon(
+              Icons.analytics_outlined,
+              color: theme.colorScheme.primary,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.reportTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Chip(
+              visualDensity: VisualDensity.compact,
+              label: Text(
+                harmonyLabel(report.harmonyType),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // KPI Metric Grid (2x2)
+        Row(
+          children: [
+            Expanded(
+              child: _KpiTile(
+                label: l10n.totalKnots,
+                value: numFmt.format(report.totalPhysicalKnots),
+                icon: Icons.grid_4x4_rounded,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _KpiTile(
+                label: l10n.physicalSize,
+                value:
+                    '${report.config.widthCm.toStringAsFixed(0)}×${report.config.heightCm.toStringAsFixed(0)} ${l10n.cmUnit}',
+                icon: Icons.aspect_ratio_rounded,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _KpiTile(
+                label: l10n.estYarnWeight,
+                value: formatWeight(report.totalEstimatedWeightGrams),
+                icon: Icons.scale_outlined,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _KpiTile(
+                label: l10n.estYarnLength,
+                value:
+                    '${numFmt.format(report.totalEstimatedLengthMeters.round())} ${l10n.metersUnit}',
+                icon: Icons.straighten_rounded,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // Donut Chart & Colorimetry Telemetry Card
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 104,
+                      height: 104,
+                      child: CustomPaint(
+                        painter: _ColorDonutPainter(report.colors),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${report.activeColorCount}',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                l10n.colorCountLabel,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 9.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          _MetricBar(
+                            label: l10n.avgBrightness,
+                            value: report.averageBrightness,
+                            valueText: '${report.averageBrightness.toStringAsFixed(0)}%',
+                            color: const Color(0xFFD9A74A),
+                          ),
+                          const SizedBox(height: 6),
+                          _MetricBar(
+                            label: l10n.avgSaturation,
+                            value: report.averageSaturation,
+                            valueText: '${report.averageSaturation.toStringAsFixed(0)}%',
+                            color: const Color(0xFF9E2A2B),
+                          ),
+                          const SizedBox(height: 6),
+                          _MetricBar(
+                            label: l10n.contrastRatio,
+                            value: report.contrastIndex,
+                            valueText: '${report.contrastIndex.toStringAsFixed(0)}/100',
+                            color: const Color(0xFF1B365D),
+                          ),
+                          const SizedBox(height: 6),
+                          _MetricBar(
+                            label: l10n.complexityScore,
+                            value: report.weaveComplexityScore,
+                            valueText: '${report.weaveComplexityScore.toStringAsFixed(0)}/100',
+                            color: const Color(0xFF1F7A8C),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 22),
+
+                // Temperature Balance Bar
+                Text(
+                  l10n.temperatureBalance,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    height: 12,
+                    child: Row(
+                      children: [
+                        if (report.warmPercentage > 0.2)
+                          Expanded(
+                            flex: math.max(1, (report.warmPercentage * 10).round()),
+                            child: Container(color: const Color(0xFFC84B31)),
+                          ),
+                        if (report.coolPercentage > 0.2)
+                          Expanded(
+                            flex: math.max(1, (report.coolPercentage * 10).round()),
+                            child: Container(color: const Color(0xFF26679C)),
+                          ),
+                        if (report.neutralPercentage > 0.2)
+                          Expanded(
+                            flex: math.max(1, (report.neutralPercentage * 10).round()),
+                            child: Container(color: const Color(0xFFA89F91)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    _TempLegendDot(
+                      color: const Color(0xFFC84B31),
+                      label: '${l10n.warmColors}: ${report.warmPercentage.toStringAsFixed(1)}%',
+                    ),
+                    _TempLegendDot(
+                      color: const Color(0xFF26679C),
+                      label: '${l10n.coolColors}: ${report.coolPercentage.toStringAsFixed(1)}%',
+                    ),
+                    _TempLegendDot(
+                      color: const Color(0xFFA89F91),
+                      label: '${l10n.neutralColors}: ${report.neutralPercentage.toStringAsFixed(1)}%',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Yarn Color Breakdown Section
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.yarnBreakdown,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (controller.isolatedPaletteIndex != null)
+              TextButton(
+                onPressed: controller.clearIsolation,
+                child: Text(l10n.clearIsolation),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            l10n.clickToIsolate,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+
+        ...report.colors.map((c) {
+          final isIsolated = controller.isolatedPaletteIndex == c.paletteIndex;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _YarnColorCard(
+              info: c,
+              langCode: langCode,
+              isIsolated: isIsolated,
+              weightText: formatWeight(c.estimatedWeightGrams),
+              lengthText: '${numFmt.format(c.estimatedLengthMeters.round())} ${l10n.metersUnit}',
+              knotsText: '${numFmt.format(c.physicalKnotCount)} ${l10n.knotsUnit}',
+              onTap: () => controller.toggleIsolateColor(c.paletteIndex),
+              onEdit: () => _showEditYarnDialog(context, c),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Future<void> _showEditYarnDialog(
+    BuildContext context,
+    CarpetColorInfo info,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    var r = info.r.toDouble();
+    var g = info.g.toDouble();
+    var b = info.b.toDouble();
+
+    final selectedArgb = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final previewArgb = ColorScience.argbFromRgb(
+            r.round(),
+            g.round(),
+            b.round(),
+          );
+          final previewHex =
+              '#${r.round().toRadixString(16).padLeft(2, '0')}${g.round().toRadixString(16).padLeft(2, '0')}${b.round().toRadixString(16).padLeft(2, '0')}'
+                  .toUpperCase();
+          return AlertDialog(
+            title: Text('${l10n.editColorTitle} (${info.yarnCode})'),
+            content: SizedBox(
+              width: 340,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      height: 54,
+                      width: double.infinity,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Color(previewArgb),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.black26),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          previewHex,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _RgbSlider(
+                      label: 'R',
+                      value: r,
+                      color: Colors.red,
+                      onChanged: (v) => setState(() => r = v),
+                    ),
+                    _RgbSlider(
+                      label: 'G',
+                      value: g,
+                      color: Colors.green,
+                      onChanged: (v) => setState(() => g = v),
+                    ),
+                    _RgbSlider(
+                      label: 'B',
+                      value: b,
+                      color: Colors.blue,
+                      onChanged: (v) => setState(() => b = v),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: ColorScience.persianCarpetDyes.map((dye) {
+                        return Tooltip(
+                          message: '${dye.persianName} — ${dye.englishName}',
+                          child: InkWell(
+                            onTap: () => setState(() {
+                              r = ((dye.argb >> 16) & 0xFF).toDouble();
+                              g = ((dye.argb >> 8) & 0xFF).toDouble();
+                              b = (dye.argb & 0xFF).toDouble();
+                            }),
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: Color(dye.argb),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(color: Colors.black26),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(previewArgb),
+                child: Text(l10n.applyColor),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (selectedArgb != null) {
+      controller.updateYarnColor(info.paletteIndex, selectedArgb);
+    }
+  }
+}
+
+class _YarnColorCard extends StatelessWidget {
+  const _YarnColorCard({
+    required this.info,
+    required this.langCode,
+    required this.isIsolated,
+    required this.weightText,
+    required this.lengthText,
+    required this.knotsText,
+    required this.onTap,
+    required this.onEdit,
+  });
+
+  final CarpetColorInfo info;
+  final String langCode;
+  final bool isIsolated;
+  final String weightText;
+  final String lengthText;
+  final String knotsText;
+  final VoidCallback onTap;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isIsolated ? scheme.primary : scheme.outlineVariant.withValues(alpha: 0.7),
+          width: isIsolated ? 1.8 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: info.color,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.black26),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                info.yarnCode,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: scheme.onPrimaryContainer,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                info.dyeMatch.localizedName(langCode),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${info.hex}  •  ${info.cmyk.formatted}  •  ${info.lab.formatted}',
+                          textDirection: TextDirection.ltr,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 10.5,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    iconSize: 18,
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.colorize_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: (info.percentage / 100.0).clamp(0.0, 1.0),
+                  minHeight: 6,
+                  color: info.color,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${info.percentage.toStringAsFixed(1)}%  ($knotsText)',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      '$weightText • $lengthText',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KpiTile extends StatelessWidget {
+  const _KpiTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 15, color: theme.colorScheme.primary),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              value,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricBar extends StatelessWidget {
+  const _MetricBar({
+    required this.label,
+    required this.value,
+    required this.valueText,
+    required this.color,
+  });
+
+  final String label;
+  final double value;
+  final String valueText;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text(
+              valueText,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: (value / 100.0).clamp(0.0, 1.0),
+            minHeight: 5,
+            color: color,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TempLegendDot extends StatelessWidget {
+  const _TempLegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ],
+    );
+  }
+}
+
+class _RgbSlider extends StatelessWidget {
+  const _RgbSlider({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final Color color;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 22,
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        Expanded(
+          child: Slider(
+            value: value,
+            min: 0,
+            max: 255,
+            activeColor: color,
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+          width: 32,
+          child: Text('${value.round()}', textAlign: TextAlign.end),
+        ),
+      ],
+    );
+  }
+}
+
+class _ColorDonutPainter extends CustomPainter {
+  _ColorDonutPainter(this.colors);
+
+  final List<CarpetColorInfo> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2 - 8;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.butt;
+
+    var startAngle = -math.pi / 2;
+    for (final c in colors) {
+      if (c.percentage <= 0) continue;
+      final sweep = (c.percentage / 100.0) * math.pi * 2;
+      paint.color = c.color;
+      canvas.drawArc(rect, startAngle, sweep, false, paint);
+      startAngle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ColorDonutPainter oldDelegate) =>
+      oldDelegate.colors != colors;
+}

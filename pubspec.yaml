@@ -1,0 +1,32 @@
+name: darnegar
+description: "دارنگار (DarNegar) — Professional multi-platform carpet pattern preparation, device export, and color analysis studio."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.1.0
+  intl: any
+  cupertino_icons: ^1.0.8
+  image: ^4.3.0
+  file_picker: ^8.1.4
+  pdf: ^3.11.1
+  shared_preferences: ^2.3.3
+  path_provider: ^2.1.5
+  url_launcher: ^6.3.1
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true

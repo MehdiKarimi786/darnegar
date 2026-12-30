@@ -1,0 +1,342 @@
+name: Build & Publish All Platforms
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional release tag (defaults to 'latest' on branch runs)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  GIT_DEFAULT_HASH: sha256
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+  build-web:
+    name: Build Web
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Web (GitHub Pages subpath)
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+      - name: Build Web (root base-href for standalone server zip)
+        run: flutter build web --release --base-href "/"
+
+      - name: Package Web release zip
+        run: |
+          mkdir -p release-artifacts
+          (cd build/web && zip -r ../../release-artifacts/salman-web.zip .)
+
+      - name: Upload Web release artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-web
+          path: release-artifacts/salman-web.zip
+
+  build-android:
+    name: Build Android (APK & AAB)
+    needs: test
+    if: false # Disabled
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Android APK
+        run: flutter build apk --release
+
+      - name: Build Android App Bundle (AAB)
+        run: flutter build appbundle --release
+
+      - name: Collect Android artifacts
+        run: |
+          mkdir -p release-artifacts
+          cp build/app/outputs/flutter-apk/app-release.apk release-artifacts/salman-android.apk
+          cp build/app/outputs/bundle/release/app-release.aab release-artifacts/salman-android.aab
+
+      - name: Upload Android release artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-android
+          path: release-artifacts/*
+
+  build-windows:
+    name: Build Windows (x64)
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package Windows zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "release-artifacts/salman-windows-x64.zip"
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-windows
+          path: release-artifacts/salman-windows-x64.zip
+
+  build-linux:
+    name: Build Linux (x64)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Linux desktop & GStreamer build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libgtk-3-dev \
+            liblzma-dev \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Linux release
+        run: flutter build linux --release
+
+      - name: Package Linux tar.gz
+        run: |
+          mkdir -p release-artifacts
+          tar -czf release-artifacts/salman-linux-x64.tar.gz -C build/linux/x64/release bundle
+
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-linux
+          path: release-artifacts/salman-linux-x64.tar.gz
+
+  build-macos:
+    name: Build macOS
+    needs: test
+    if: false # Disabled
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build macOS release
+        run: flutter build macos --release
+
+      - name: Package macOS app zip
+        run: |
+          mkdir -p release-artifacts
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/macos/Build/Products/Release/salman.app \
+            release-artifacts/salman-macos.zip
+
+      - name: Upload macOS release artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-macos
+          path: release-artifacts/salman-macos.zip
+
+  build-ios:
+    name: Build iOS (unsigned IPA)
+    needs: test
+    if: false # Disabled
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS release (unsigned)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p release-artifacts Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -r release-artifacts/salman-ios-unsigned.ipa Payload
+
+      - name: Upload iOS release artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-ios
+          path: release-artifacts/salman-ios-unsigned.ipa
+
+  deploy-pages:
+    name: Publish Web to GitHub Pages
+    needs: build-web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  publish-release:
+    name: Publish All Platforms to GitHub Release
+    needs:
+      - build-web
+      - build-windows
+      - build-linux
+      # Disabled platforms:
+      # - build-android
+      # - build-macos
+      # - build-ios
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          path: all-artifacts
+          merge-multiple: true
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+            IS_TAG="true"
+          elif [[ -n "${{ inputs.release_tag }}" ]]; then
+            TAG="${{ inputs.release_tag }}"
+            IS_TAG="true"
+          else
+            TAG="latest"
+            IS_TAG="false"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "is_tag=${IS_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Update rolling 'latest' tag pointer
+        if: steps.meta.outputs.is_tag == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f latest "${{ github.sha }}"
+          git push -f origin refs/tags/latest
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Salman ${{ steps.meta.outputs.tag }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            all-artifacts/salman-web.zip
+            all-artifacts/salman-windows-x64.zip
+            all-artifacts/salman-linux-x64.tar.gz
