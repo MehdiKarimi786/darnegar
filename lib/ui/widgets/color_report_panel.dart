@@ -181,7 +181,7 @@ class _ColorReportPanelState extends State<ColorReportPanel> {
                 color: theme.colorScheme.primary,
               ),
               Text(
-                '${l10n.tabExport}:',
+                '${l10n.saveReport}:',
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: theme.colorScheme.primary,

@@ -473,4 +473,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get unitMm => 'مم';
+
+  @override
+  String get saveReport => 'حفظ';
 }

@@ -994,6 +994,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'mm'**
   String get unitMm;
+
+  /// No description provided for @saveReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveReport;
 }
 
 class _AppLocalizationsDelegate

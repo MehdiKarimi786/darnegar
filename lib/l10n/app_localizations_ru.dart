@@ -477,4 +477,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get unitMm => 'мм';
+
+  @override
+  String get saveReport => 'Сохранить';
 }

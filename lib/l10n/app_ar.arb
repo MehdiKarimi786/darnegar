@@ -147,5 +147,6 @@
   "expGridJpgTitle": "خريطة شبكة سريعة (JPG)",
   "expGridJpgDesc": "ملف JPG مضغوط مع ألوان وسماكة خطوط الإطار 10×10 والخطوط الداخلية المخصصة.",
   "unitPx": "بكسل",
-  "unitMm": "مم"
+  "unitMm": "مم",
+  "saveReport": "حفظ"
 }

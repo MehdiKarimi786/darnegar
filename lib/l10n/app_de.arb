@@ -147,5 +147,6 @@
   "expGridJpgTitle": "Druckbares Knotenraster (JPG)",
   "expGridJpgDesc": "Kompaktes JPG mit angepassten 10×10 Rahmen- und inneren Zeilenlinien.",
   "unitPx": "px",
-  "unitMm": "mm"
+  "unitMm": "mm",
+  "saveReport": "Speichern"
 }

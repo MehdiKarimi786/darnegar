@@ -476,4 +476,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get unitMm => 'میلی‌متر';
+
+  @override
+  String get saveReport => 'ذخیره';
 }

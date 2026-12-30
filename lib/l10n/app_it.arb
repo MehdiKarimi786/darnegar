@@ -147,5 +147,6 @@
   "expGridJpgTitle": "Grafico Griglia Stampabile (JPG)",
   "expGridJpgDesc": "Immagine JPG compatta con linee cornice 10×10 e righe interne personalizzate.",
   "unitPx": "px",
-  "unitMm": "mm"
+  "unitMm": "mm",
+  "saveReport": "Salva"
 }

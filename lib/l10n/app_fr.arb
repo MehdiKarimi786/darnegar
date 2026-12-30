@@ -147,5 +147,6 @@
   "expGridJpgTitle": "Grille imprimable rapide (JPG)",
   "expGridJpgDesc": "Image JPG compacte avec cadre 10×10 et lignes internes personnalisées.",
   "unitPx": "px",
-  "unitMm": "mm"
+  "unitMm": "mm",
+  "saveReport": "Enregistrer"
 }

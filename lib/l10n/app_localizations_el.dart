@@ -478,4 +478,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get unitMm => 'χιλ.';
+
+  @override
+  String get saveReport => 'Αποθήκευση';
 }

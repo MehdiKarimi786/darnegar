@@ -162,5 +162,6 @@
   "expGridJpgTitle": "Printable Knot Grid Chart (JPG)",
   "expGridJpgDesc": "Compact JPG chart with your custom 10×10 outer frame and inner sub-row grid lines.",
   "unitPx": "px",
-  "unitMm": "mm"
+  "unitMm": "mm",
+  "saveReport": "Save"
 }

@@ -147,5 +147,6 @@
   "expGridJpgTitle": "Печатная сетка (JPG)",
   "expGridJpgDesc": "Компактный JPG с вашими цветами и толщиной рамки 10×10 и внутренних линий.",
   "unitPx": "px",
-  "unitMm": "мм"
+  "unitMm": "мм",
+  "saveReport": "Сохранить"
 }

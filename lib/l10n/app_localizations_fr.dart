@@ -478,4 +478,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get unitMm => 'mm';
+
+  @override
+  String get saveReport => 'Enregistrer';
 }
