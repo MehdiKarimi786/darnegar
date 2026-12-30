@@ -294,6 +294,122 @@ class _AboutScreenState extends State<AboutScreen> {
                   ),
                   const SizedBox(height: 16),
                 ],
+                if (AboutInfo.ideaAuthorName.isNotEmpty) ...[
+                  Card(
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: borderColor),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 16,
+                        horizontal: 20,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Original Idea · ایده‌پرداز',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: accentColor,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 22,
+                                backgroundColor: DarNegarTheme.saffronGold
+                                    .withValues(alpha: 0.2),
+                                foregroundColor: DarNegarTheme.madderCrimson,
+                                child: const Icon(Icons.lightbulb_outline_rounded),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AboutInfo.ideaAuthorName,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(fontWeight: FontWeight.bold),
+                                    ),
+                                    if (AboutInfo.ideaAuthorRole.isNotEmpty)
+                                      Text(
+                                        AboutInfo.ideaAuthorRole,
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (AboutInfo.ideaAuthorEmail.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            const Divider(height: 1),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              onTap: () => _openUrl(
+                                'mailto:${AboutInfo.ideaAuthorEmail}',
+                              ),
+                              leading: Icon(
+                                Icons.email_outlined,
+                                color: accentColor,
+                              ),
+                              title: const Text(
+                                'Email',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                              subtitle: Text(
+                                AboutInfo.ideaAuthorEmail,
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(
+                                  color: accentColor,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: accentColor,
+                                ),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Open Email',
+                                    icon: const Icon(
+                                      Icons.open_in_new_rounded,
+                                      size: 18,
+                                    ),
+                                    onPressed: () => _openUrl(
+                                      'mailto:${AboutInfo.ideaAuthorEmail}',
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Copy Email',
+                                    icon: const Icon(
+                                      Icons.copy_rounded,
+                                      size: 18,
+                                    ),
+                                    onPressed: () => _copyField(
+                                      context,
+                                      'Email',
+                                      AboutInfo.ideaAuthorEmail,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(

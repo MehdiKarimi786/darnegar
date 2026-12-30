@@ -13,13 +13,18 @@ class AboutInfo {
 
   // Story of the app (داستان شکل‌گیری)
   static const String appStoryFa =
-      'ایده ساخت «دارنگار» از پیوند هنر اصیل فرشبافی و تابلوفرش ایرانی با فناوری روز '
-      'شکل گرفت؛ جایی که طراحان نقشه، بافندگان و کارگاه‌های فرش به ابزاری دقیق، ساده '
-      'و چندزبانه نیاز داشتند تا هر تصویر را به نقشه‌ای آماده بافت همراه با گزارش جامع '
-      'تحلیل رنگ‌ها و برآورد مصرف نخ تبدیل کنند. نام «دارنگار» برگرفته از «دار» قالی '
-      'و «نگار» به معنای نقش و هنر است تا همراهی امین از نخستین طرح تا آخرین گره باشد.';
+      'ایده اولیه ساخت «دارنگار» با پیشنهاد مریم کریمی و از پیوند هنر اصیل فرشبافی و '
+      'تابلوفرش ایرانی با فناوری روز شکل گرفت؛ جایی که طراحان نقشه، بافندگان و کارگاه‌های '
+      'فرش به ابزاری دقیق، ساده و چندزبانه نیاز داشتند تا هر تصویر را به نقشه‌ای آماده بافت '
+      'همراه با گزارش جامع تحلیل رنگ‌ها و برآورد مصرف نخ تبدیل کنند. نام «دارنگار» برگرفته '
+      'از «دار» قالی و «نگار» به معنای نقش و هنر است تا همراهی امین از نخستین طرح تا آخرین گره باشد.';
   static const String storyLinkLabelFa = '';
   static const String storyLinkUrl = '';
+
+  // Idea originator (ایده‌پرداز)
+  static const String ideaAuthorName = 'Maryam Karimi (مریم کریمی)';
+  static const String ideaAuthorRole = 'Original Idea & Domain Inspiration';
+  static const String ideaAuthorEmail = 'maryamkarimi19689@gmail.com';
 
   // Developer details — fill in any fields you want displayed
   static const String authorName = 'Mehdi Karimi';

@@ -401,4 +401,81 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aboutTitle => 'Informazioni';
+
+  @override
+  String get cropImage => 'Ritaglia Immagine';
+
+  @override
+  String get applyCrop => 'Applica Ritaglio';
+
+  @override
+  String get resetToOriginal => 'Ripristina Originale';
+
+  @override
+  String get cropFree => 'Libero';
+
+  @override
+  String get knotPaintEditor => 'Editor Nodi';
+
+  @override
+  String get eyedropper => 'Contagocce';
+
+  @override
+  String get undoAction => 'Annulla';
+
+  @override
+  String get redoAction => 'Ripeti';
+
+  @override
+  String get addCustomYarn => 'Aggiungi Filato';
+
+  @override
+  String get paintHint =>
+      'Tocca o trascina sui nodi per dipingere con il filato selezionato';
+
+  @override
+  String get outerGridLabel => 'Cornice 10×10';
+
+  @override
+  String get innerGridLabel => 'Righe Interne';
+
+  @override
+  String get lineThickness => 'Spessore';
+
+  @override
+  String get reportTabYarns => 'Filati';
+
+  @override
+  String get reportTabShades => 'Famiglie Tinte';
+
+  @override
+  String get shadeMainTitle => 'Colori Principali (7 Tonalità)';
+
+  @override
+  String get shadeSecondaryTitle => 'Secondari e Incarnati (3 Tonalità)';
+
+  @override
+  String get shadeSingleTitle => 'Colori Singoli';
+
+  @override
+  String get shadeNewTitle => 'Nuovi Colori Rilevati';
+
+  @override
+  String get shadeNoneFound => 'Nessun colore rilevato in questa categoria';
+
+  @override
+  String get shadeSummaryTitle => 'Riepilogo Famiglie Tinte';
+
+  @override
+  String get expGridJpgTitle => 'Grafico Griglia Stampabile (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'Immagine JPG compatta con linee cornice 10×10 e righe interne personalizzate.';
+
+  @override
+  String get unitPx => 'px';
+
+  @override
+  String get unitMm => 'mm';
 }

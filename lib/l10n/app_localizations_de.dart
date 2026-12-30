@@ -401,4 +401,81 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutTitle => 'Über';
+
+  @override
+  String get cropImage => 'Bild zuschneiden';
+
+  @override
+  String get applyCrop => 'Zuschnitt anwenden';
+
+  @override
+  String get resetToOriginal => 'Original wiederherstellen';
+
+  @override
+  String get cropFree => 'Frei';
+
+  @override
+  String get knotPaintEditor => 'Knoten-Editor';
+
+  @override
+  String get eyedropper => 'Pipette';
+
+  @override
+  String get undoAction => 'Rückgängig';
+
+  @override
+  String get redoAction => 'Wiederholen';
+
+  @override
+  String get addCustomYarn => 'Garnfarbe hinzufügen';
+
+  @override
+  String get paintHint =>
+      'Tippen oder ziehen Sie über Knoten, um sie mit der gewählten Garnfarbe zu färben';
+
+  @override
+  String get outerGridLabel => '10×10 Rahmen';
+
+  @override
+  String get innerGridLabel => 'Innere Zeilen';
+
+  @override
+  String get lineThickness => 'Stärke';
+
+  @override
+  String get reportTabYarns => 'Garndaten';
+
+  @override
+  String get reportTabShades => 'Farbfamilien';
+
+  @override
+  String get shadeMainTitle => 'Hauptfarben (7 Stufen)';
+
+  @override
+  String get shadeSecondaryTitle => 'Sekundär- & Hauttöne (3 Stufen)';
+
+  @override
+  String get shadeSingleTitle => 'Einzelfarben';
+
+  @override
+  String get shadeNewTitle => 'Neu erkannte Farben';
+
+  @override
+  String get shadeNoneFound => 'Keine Farben in dieser Kategorie erkannt';
+
+  @override
+  String get shadeSummaryTitle => 'Farbfamilien-Übersicht';
+
+  @override
+  String get expGridJpgTitle => 'Druckbares Knotenraster (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'Kompaktes JPG mit angepassten 10×10 Rahmen- und inneren Zeilenlinien.';
+
+  @override
+  String get unitPx => 'px';
+
+  @override
+  String get unitMm => 'mm';
 }

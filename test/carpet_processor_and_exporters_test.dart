@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:darnegar/models/carpet_config.dart';
+import 'package:darnegar/models/grid_style_config.dart';
 import 'package:darnegar/services/carpet_processor.dart';
 import 'package:darnegar/services/exporters/bmp_8bit_encoder.dart';
 import 'package:darnegar/services/exporters/grid_png_encoder.dart';
@@ -9,7 +10,10 @@ import 'package:darnegar/services/exporters/report_exporter.dart';
 import 'package:darnegar/services/exporters/svg_tufting_exporter.dart';
 import 'package:darnegar/services/exporters/weave_map_exporter.dart';
 import 'package:darnegar/services/sample_pattern_generator.dart';
+import 'package:darnegar/services/shade_family_analyzer.dart';
+import 'package:darnegar/state/studio_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late Uint8List samplePng;
@@ -130,11 +134,28 @@ void main() {
       final loomCsv = utf8.decode(WeaveMapExporter.exportLoomCsv(result));
       expect(loomCsv, contains('Row_Raj,K1'));
 
-      // Grid PNG
-      final gridPng = GridPngEncoder.encode(result);
+      // Grid PNG & JPG with custom 10x10 & inner sub-row style
+      const customStyle = GridStyleConfig(
+        outerColorArgb: 0xFFE53935,
+        outerThickness: 2.0,
+        showInnerLines: true,
+        innerColorArgb: 0xFFFFFFFF,
+        innerThickness: 1.0,
+      );
+      final gridPng = GridPngEncoder.encode(result, style: customStyle);
       expect(gridPng.length, greaterThan(100));
       expect(gridPng[0], 0x89); // PNG magic signature
       expect(gridPng[1], 0x50); // 'P'
+
+      final gridJpg = GridPngEncoder.encodeJpg(result, style: customStyle);
+      expect(gridJpg.length, greaterThan(100));
+      expect(gridJpg[0], 0xFF); // JPEG SOI marker
+      expect(gridJpg[1], 0xD8);
+
+      // Shade Family Analysis (7-shade main, 3-shade secondary/skin, single)
+      final shadeReport = ShadeFamilyAnalyzer.analyze(result.report.colors);
+      expect(shadeReport.totalDetectedShades, greaterThan(0));
+      expect(shadeReport.totalKnots, result.report.totalPhysicalKnots);
 
       // Tufting SVG
       final svg = utf8.decode(SvgTuftingExporter.encode(result));
@@ -155,6 +176,44 @@ void main() {
       final pdfBytes = await ReportExporter.exportPdfReport(result);
       expect(pdfBytes.length, greaterThan(500));
       expect(utf8.decode(pdfBytes.sublist(0, 4)), '%PDF');
+    });
+
+    test('supports per-knot painting with undo/redo and image cropping with reset', () async {
+      final controller = StudioController();
+      controller.updateConfig(
+        const CarpetConfig(maxWorkingGridSide: 60, colorCount: 6),
+      );
+      await controller.loadImageBytes(
+        bytes: samplePng,
+        fileName: 'crop_and_paint.png',
+      );
+      expect(controller.result, isNotNull);
+      final originalWidth = controller.sourceWidth;
+
+      // Test per-knot painting + undo/redo
+      controller.setKnotEditorMode(true);
+      final beforeIdx = controller.result!.indexAt(0, 0);
+      final targetBrush = (beforeIdx + 1) % controller.result!.paletteArgb.length;
+      controller.selectBrushPaletteIndex(targetBrush);
+      controller.paintOrInspectAtNormalized(0.01, 0.01);
+      expect(controller.result!.indexAt(0, 0), targetBrush);
+      expect(controller.canUndo, isTrue);
+
+      controller.undoKnotEdit();
+      expect(controller.result!.indexAt(0, 0), beforeIdx);
+      expect(controller.canRedo, isTrue);
+
+      controller.redoKnotEdit();
+      expect(controller.result!.indexAt(0, 0), targetBrush);
+
+      // Test cropping & reset to original
+      await controller.cropCurrentImage(const Rect.fromLTWH(0.25, 0.25, 0.5, 0.5));
+      expect(controller.isCropped, isTrue);
+      expect(controller.sourceWidth, lessThan(originalWidth));
+
+      await controller.resetToOriginalImage();
+      expect(controller.isCropped, isFalse);
+      expect(controller.sourceWidth, originalWidth);
     });
   });
 }

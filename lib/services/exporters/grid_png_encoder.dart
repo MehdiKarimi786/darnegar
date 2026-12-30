@@ -4,11 +4,15 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import '../../models/carpet_pattern_result.dart';
+import '../../models/grid_style_config.dart';
 
-/// Generates a high-resolution printable knot-grid chart PNG with 10x10 major loom grid lines
-/// and a yarn swatch legend strip at the bottom.
+/// Generates high-resolution printable knot-grid charts (PNG or JPG) with customizable
+/// 10x10 major frame lines, 1x1 inner sub-row/sub-column lines, and a yarn swatch legend strip.
 class GridPngEncoder {
-  static Uint8List encode(CarpetPatternResult result) {
+  static img.Image _buildGridCanvas(
+    CarpetPatternResult result,
+    GridStyleConfig style,
+  ) {
     final gw = result.gridWidth;
     final gh = result.gridHeight;
     final maxDim = math.max(gw, gh);
@@ -56,41 +60,82 @@ class GridPngEncoder {
       }
     }
 
-    // Draw minor knot grid lines (if cellSize >= 5) and major 10x10 loom lines
-    final minorLine = img.ColorRgba8(0, 0, 0, 45);
-    final majorLine = img.ColorRgba8(20, 20, 24, 175);
+    final innerAlpha = (style.innerThickness * 140).round().clamp(55, 235);
+    final innerColor = img.ColorRgba8(
+      (style.innerColorArgb >> 16) & 0xFF,
+      (style.innerColorArgb >> 8) & 0xFF,
+      style.innerColorArgb & 0xFF,
+      innerAlpha,
+    );
+    final outerColor = img.ColorRgba8(
+      (style.outerColorArgb >> 16) & 0xFF,
+      (style.outerColorArgb >> 8) & 0xFF,
+      style.outerColorArgb & 0xFF,
+      245,
+    );
 
+    final innerPx = math.max(1, style.innerThickness.round()).clamp(1, 3);
+    final outerPx = math.max(1, style.outerThickness.round()).clamp(1, 5);
+
+    // 1. Draw inner 1x1 sub-row / sub-column lines
+    if (style.showInnerLines && cellSize >= 4) {
+      for (var x = 1; x < gw; x++) {
+        if (x % 10 == 0) continue;
+        final px = margin + x * cellSize;
+        img.fillRect(
+          canvas,
+          x1: px,
+          y1: margin,
+          x2: px + innerPx - 1,
+          y2: margin + chartH,
+          color: innerColor,
+        );
+      }
+      for (var y = 1; y < gh; y++) {
+        final rajFromBottom = gh - y;
+        if (rajFromBottom % 10 == 0) continue;
+        final py = margin + y * cellSize;
+        img.fillRect(
+          canvas,
+          x1: margin,
+          y1: py,
+          x2: margin + chartW,
+          y2: py + innerPx - 1,
+          color: innerColor,
+        );
+      }
+    }
+
+    // 2. Draw outer 10x10 major frame lines
+    final halfOuter = outerPx ~/ 2;
     for (var x = 0; x <= gw; x++) {
+      if (x % 10 != 0 && x != gw) continue;
       final px = margin + x * cellSize;
-      final isMajor = x % 10 == 0 || x == gw;
-      if (!isMajor && cellSize < 5) continue;
-      img.drawLine(
+      img.fillRect(
         canvas,
-        x1: px,
+        x1: math.max(0, px - halfOuter),
         y1: margin,
-        x2: px,
+        x2: math.min(totalW - 1, px - halfOuter + outerPx - 1),
         y2: margin + chartH,
-        color: isMajor ? majorLine : minorLine,
+        color: outerColor,
       );
     }
 
     for (var y = 0; y <= gh; y++) {
-      // Count 10-row intervals from bottom (weaving direction)
       final rajFromBottom = gh - y;
-      final isMajor = rajFromBottom % 10 == 0 || y == 0 || y == gh;
-      if (!isMajor && cellSize < 5) continue;
+      if (rajFromBottom % 10 != 0 && y != 0 && y != gh) continue;
       final py = margin + y * cellSize;
-      img.drawLine(
+      img.fillRect(
         canvas,
         x1: margin,
-        y1: py,
+        y1: math.max(0, py - halfOuter),
         x2: margin + chartW,
-        y2: py,
-        color: isMajor ? majorLine : minorLine,
+        y2: math.min(totalH - 1, py - halfOuter + outerPx - 1),
+        color: outerColor,
       );
     }
 
-    // Draw bottom yarn swatch strip
+    // 3. Draw bottom yarn swatch strip
     final colors = result.report.colors;
     if (colors.isNotEmpty) {
       final stripY = margin + chartH + 14;
@@ -118,6 +163,23 @@ class GridPngEncoder {
       }
     }
 
+    return canvas;
+  }
+
+  static Uint8List encode(
+    CarpetPatternResult result, {
+    GridStyleConfig style = const GridStyleConfig(),
+  }) {
+    final canvas = _buildGridCanvas(result, style);
     return Uint8List.fromList(img.encodePng(canvas));
+  }
+
+  static Uint8List encodeJpg(
+    CarpetPatternResult result, {
+    GridStyleConfig style = const GridStyleConfig(),
+    int quality = 92,
+  }) {
+    final canvas = _buildGridCanvas(result, style);
+    return Uint8List.fromList(img.encodeJpg(canvas, quality: quality));
   }
 }

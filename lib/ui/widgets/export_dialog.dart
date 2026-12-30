@@ -130,6 +130,15 @@ class _ExportDialogState extends State<ExportDialog> {
                 disabled: _busyFormat != null,
                 onTap: () => _handleExport(ExportFormatType.gridPng),
               ),
+              _ExportItemTile(
+                format: ExportFormatType.gridJpg,
+                title: l10n.expGridJpgTitle,
+                description: l10n.expGridJpgDesc,
+                badge: 'JPG',
+                busy: _busyFormat == ExportFormatType.gridJpg,
+                disabled: _busyFormat != null,
+                onTap: () => _handleExport(ExportFormatType.gridJpg),
+              ),
               const SizedBox(height: 12),
 
               _ExportGroupHeader(

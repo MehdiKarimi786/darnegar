@@ -844,6 +844,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About'**
   String get aboutTitle;
+
+  /// No description provided for @cropImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Image'**
+  String get cropImage;
+
+  /// No description provided for @applyCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply Crop'**
+  String get applyCrop;
+
+  /// No description provided for @resetToOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Original'**
+  String get resetToOriginal;
+
+  /// No description provided for @cropFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get cropFree;
+
+  /// No description provided for @knotPaintEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Knot Editor'**
+  String get knotPaintEditor;
+
+  /// No description provided for @eyedropper.
+  ///
+  /// In en, this message translates to:
+  /// **'Eyedropper'**
+  String get eyedropper;
+
+  /// No description provided for @undoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoAction;
+
+  /// No description provided for @redoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get redoAction;
+
+  /// No description provided for @addCustomYarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Yarn Color'**
+  String get addCustomYarn;
+
+  /// No description provided for @paintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or drag on knots to paint with the selected yarn color'**
+  String get paintHint;
+
+  /// No description provided for @outerGridLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'10×10 Frame'**
+  String get outerGridLabel;
+
+  /// No description provided for @innerGridLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Inner Sub-Rows'**
+  String get innerGridLabel;
+
+  /// No description provided for @lineThickness.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get lineThickness;
+
+  /// No description provided for @reportTabYarns.
+  ///
+  /// In en, this message translates to:
+  /// **'Yarn Telemetry'**
+  String get reportTabYarns;
+
+  /// No description provided for @reportTabShades.
+  ///
+  /// In en, this message translates to:
+  /// **'Shade Families'**
+  String get reportTabShades;
+
+  /// No description provided for @shadeMainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Main Colors (7 Shades)'**
+  String get shadeMainTitle;
+
+  /// No description provided for @shadeSecondaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary & Skin Tones (3 Shades)'**
+  String get shadeSecondaryTitle;
+
+  /// No description provided for @shadeSingleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Colors'**
+  String get shadeSingleTitle;
+
+  /// No description provided for @shadeNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected New Colors'**
+  String get shadeNewTitle;
+
+  /// No description provided for @shadeNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No colors detected in this category'**
+  String get shadeNoneFound;
+
+  /// No description provided for @shadeSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shade Family Summary'**
+  String get shadeSummaryTitle;
+
+  /// No description provided for @expGridJpgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Printable Knot Grid Chart (JPG)'**
+  String get expGridJpgTitle;
+
+  /// No description provided for @expGridJpgDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact JPG chart with your custom 10×10 outer frame and inner sub-row grid lines.'**
+  String get expGridJpgDesc;
+
+  /// No description provided for @unitPx.
+  ///
+  /// In en, this message translates to:
+  /// **'px'**
+  String get unitPx;
+
+  /// No description provided for @unitMm.
+  ///
+  /// In en, this message translates to:
+  /// **'mm'**
+  String get unitMm;
 }
 
 class _AppLocalizationsDelegate

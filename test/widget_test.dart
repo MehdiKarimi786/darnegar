@@ -78,6 +78,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('داستان شکل‌گیری'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Maryam Karimi (مریم کریمی)'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Maryam Karimi (مریم کریمی)'), findsOneWidget);
+    expect(find.text('maryamkarimi19689@gmail.com'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Mehdi Karimi'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Mehdi Karimi'), findsOneWidget);
   });
 }

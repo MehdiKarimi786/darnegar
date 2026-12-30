@@ -7,15 +7,25 @@ import '../../l10n/app_localizations.dart';
 import '../../models/carpet_color_info.dart';
 import '../../models/color_analysis_report.dart';
 import '../../services/color_science.dart';
+import '../../services/shade_family_analyzer.dart';
 import '../../state/studio_controller.dart';
 
-class ColorReportPanel extends StatelessWidget {
+class ColorReportPanel extends StatefulWidget {
   const ColorReportPanel({
     super.key,
     required this.controller,
   });
 
   final StudioController controller;
+
+  @override
+  State<ColorReportPanel> createState() => _ColorReportPanelState();
+}
+
+class _ColorReportPanelState extends State<ColorReportPanel> {
+  int _activeTab = 0; // 0 = Yarn Telemetry, 1 = Shade Families
+
+  StudioController get controller => widget.controller;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +122,34 @@ class ColorReportPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
+
+        // 2-Tab Switcher: Yarn Telemetry vs Grouped Shade Families (incl. Skin Tones)
+        SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: 0,
+              label: Text(l10n.reportTabYarns),
+              icon: const Icon(Icons.pie_chart_outline_rounded, size: 15),
+            ),
+            ButtonSegment(
+              value: 1,
+              label: Text(l10n.reportTabShades),
+              icon: const Icon(Icons.palette_outlined, size: 15),
+            ),
+          ],
+          selected: {_activeTab},
+          onSelectionChanged: (s) => setState(() => _activeTab = s.first),
+        ),
+        const SizedBox(height: 12),
+
+        if (_activeTab == 1) ...[
+          _ShadeFamiliesView(
+            report: ShadeFamilyAnalyzer.analyze(report.colors),
+            langCode: langCode,
+            numFmt: numFmt,
+          ),
+        ] else ...[
 
         // KPI Metric Grid (2x2)
         Row(
@@ -334,6 +372,7 @@ class ColorReportPanel extends StatelessWidget {
             ),
           );
         }),
+        ],
       ],
     );
   }
@@ -814,4 +853,248 @@ class _ColorDonutPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ColorDonutPainter oldDelegate) =>
       oldDelegate.colors != colors;
+}
+
+class _ShadeFamiliesView extends StatelessWidget {
+  const _ShadeFamiliesView({
+    required this.report,
+    required this.langCode,
+    required this.numFmt,
+  });
+
+  final ShadeFamilyReport report;
+  final String langCode;
+  final intl.NumberFormat numFmt;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Summary card
+        Card(
+          margin: EdgeInsets.zero,
+          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.shadeSummaryTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: [
+                    _SummaryChip(
+                      label: l10n.shadeMainTitle,
+                      count: report.mainEntries.length,
+                    ),
+                    _SummaryChip(
+                      label: l10n.shadeSecondaryTitle,
+                      count: report.secondaryEntries.length,
+                    ),
+                    _SummaryChip(
+                      label: l10n.shadeSingleTitle,
+                      count: report.singleEntries.length,
+                    ),
+                    _SummaryChip(
+                      label: l10n.shadeNewTitle,
+                      count: report.newEntries.length,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        _ShadeCategoryCard(
+          title: l10n.shadeMainTitle,
+          accentColor: const Color(0xFF1B365D),
+          entries: report.mainEntries,
+          langCode: langCode,
+          numFmt: numFmt,
+          emptyLabel: l10n.shadeNoneFound,
+          knotsUnit: l10n.knotsUnit,
+        ),
+        const SizedBox(height: 10),
+        _ShadeCategoryCard(
+          title: l10n.shadeSecondaryTitle,
+          accentColor: const Color(0xFF2E7D32),
+          entries: report.secondaryEntries,
+          langCode: langCode,
+          numFmt: numFmt,
+          emptyLabel: l10n.shadeNoneFound,
+          knotsUnit: l10n.knotsUnit,
+        ),
+        const SizedBox(height: 10),
+        _ShadeCategoryCard(
+          title: l10n.shadeSingleTitle,
+          accentColor: const Color(0xFF6A4C93),
+          entries: report.singleEntries,
+          langCode: langCode,
+          numFmt: numFmt,
+          emptyLabel: l10n.shadeNoneFound,
+          knotsUnit: l10n.knotsUnit,
+        ),
+        const SizedBox(height: 10),
+        _ShadeCategoryCard(
+          title: l10n.shadeNewTitle,
+          accentColor: const Color(0xFFD97706),
+          entries: report.newEntries,
+          langCode: langCode,
+          numFmt: numFmt,
+          emptyLabel: l10n.shadeNoneFound,
+          knotsUnit: l10n.knotsUnit,
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({required this.label, required this.count});
+
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Text(
+        '$label: $count',
+        style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _ShadeCategoryCard extends StatelessWidget {
+  const _ShadeCategoryCard({
+    required this.title,
+    required this.accentColor,
+    required this.entries,
+    required this.langCode,
+    required this.numFmt,
+    required this.emptyLabel,
+    required this.knotsUnit,
+  });
+
+  final String title;
+  final Color accentColor;
+  final List<ShadeFamilyEntry> entries;
+  final String langCode;
+  final intl.NumberFormat numFmt;
+  final String emptyLabel;
+  final String knotsUnit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${entries.length}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: accentColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  emptyLabel,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              )
+            else
+              ...entries.map(
+                (entry) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: Color(entry.argb),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: Colors.black26),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          entry.localizedLabel(langCode),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${entry.percentage.toStringAsFixed(1)}% (${numFmt.format(entry.knotCount)} $knotsUnit)',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -399,4 +399,81 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get aboutTitle => 'درباره دارنگار';
+
+  @override
+  String get cropImage => 'برش تصویر';
+
+  @override
+  String get applyCrop => 'اعمال برش';
+
+  @override
+  String get resetToOriginal => 'بازگشت به اصل';
+
+  @override
+  String get cropFree => 'آزاد';
+
+  @override
+  String get knotPaintEditor => 'ادیتور تک‌گره';
+
+  @override
+  String get eyedropper => 'قطره‌چکان';
+
+  @override
+  String get undoAction => 'واگرد';
+
+  @override
+  String get redoAction => 'بازانجام';
+
+  @override
+  String get addCustomYarn => 'افزودن رنگ نخ';
+
+  @override
+  String get paintHint =>
+      'روی هر گره کلیک کنید یا بکشید تا رنگ آن به نخ انتخاب‌شده تغییر کند';
+
+  @override
+  String get outerGridLabel => 'خطوط کادر ۱۰×۱۰';
+
+  @override
+  String get innerGridLabel => 'خطوط داخلی (زیررج)';
+
+  @override
+  String get lineThickness => 'ضخامت';
+
+  @override
+  String get reportTabYarns => 'تحلیل نخ‌ها';
+
+  @override
+  String get reportTabShades => 'طیف‌های رنگ';
+
+  @override
+  String get shadeMainTitle => 'رنگ‌های اصلی (۷ طیف)';
+
+  @override
+  String get shadeSecondaryTitle => 'رنگ‌های ثانویه و پوست (۳ طیف)';
+
+  @override
+  String get shadeSingleTitle => 'رنگ‌های تکی';
+
+  @override
+  String get shadeNewTitle => 'رنگ‌های جدید شناسایی‌شده';
+
+  @override
+  String get shadeNoneFound => 'هیچ رنگی در این گروه شناسایی نشد';
+
+  @override
+  String get shadeSummaryTitle => 'جمع‌بندی طیف رنگ‌ها';
+
+  @override
+  String get expGridJpgTitle => 'نقشه خط‌کشی‌شده سریع (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'خروجی JPG سبک همراه با رنگ و ضخامت دلخواه خطوط کادر ۱۰×۱۰ و زیررج‌های داخلی.';
+
+  @override
+  String get unitPx => 'پیکسل';
+
+  @override
+  String get unitMm => 'میلی‌متر';
 }

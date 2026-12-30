@@ -397,4 +397,80 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutTitle => 'حول التطبيق';
+
+  @override
+  String get cropImage => 'قص الصورة';
+
+  @override
+  String get applyCrop => 'تطبيق القص';
+
+  @override
+  String get resetToOriginal => 'استعادة الأصل';
+
+  @override
+  String get cropFree => 'حر';
+
+  @override
+  String get knotPaintEditor => 'محرر العقد';
+
+  @override
+  String get eyedropper => 'القطارة';
+
+  @override
+  String get undoAction => 'تراجع';
+
+  @override
+  String get redoAction => 'إعادة';
+
+  @override
+  String get addCustomYarn => 'إضافة لون خيط';
+
+  @override
+  String get paintHint => 'اضغط أو اسحب على العقد لتلوينها بلون الخيط المحدد';
+
+  @override
+  String get outerGridLabel => 'إطار 10×10';
+
+  @override
+  String get innerGridLabel => 'الخطوط الداخلية';
+
+  @override
+  String get lineThickness => 'السماكة';
+
+  @override
+  String get reportTabYarns => 'تحليل الخيوط';
+
+  @override
+  String get reportTabShades => 'عائلات الألوان';
+
+  @override
+  String get shadeMainTitle => 'الألوان الأساسية (7 درجات)';
+
+  @override
+  String get shadeSecondaryTitle => 'الألوان الثانوية والبشرة (3 درجات)';
+
+  @override
+  String get shadeSingleTitle => 'الألوان المفردة';
+
+  @override
+  String get shadeNewTitle => 'ألوان جديدة مكتشفة';
+
+  @override
+  String get shadeNoneFound => 'لم يتم العثور على ألوان في هذه الفئة';
+
+  @override
+  String get shadeSummaryTitle => 'ملخص عائلات الألوان';
+
+  @override
+  String get expGridJpgTitle => 'خريطة شبكة سريعة (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'ملف JPG مضغوط مع ألوان وسماكة خطوط الإطار 10×10 والخطوط الداخلية المخصصة.';
+
+  @override
+  String get unitPx => 'بكسل';
+
+  @override
+  String get unitMm => 'مم';
 }

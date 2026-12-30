@@ -400,4 +400,81 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aboutTitle => 'О программе';
+
+  @override
+  String get cropImage => 'Обрезать';
+
+  @override
+  String get applyCrop => 'Применить';
+
+  @override
+  String get resetToOriginal => 'Вернуть оригинал';
+
+  @override
+  String get cropFree => 'Свободно';
+
+  @override
+  String get knotPaintEditor => 'Редактор узлов';
+
+  @override
+  String get eyedropper => 'Пипетка';
+
+  @override
+  String get undoAction => 'Отменить';
+
+  @override
+  String get redoAction => 'Повторить';
+
+  @override
+  String get addCustomYarn => 'Добавить цвет нити';
+
+  @override
+  String get paintHint =>
+      'Нажмите или проведите по узлам, чтобы перекрасить их выбранной нитью';
+
+  @override
+  String get outerGridLabel => 'Рамка 10×10';
+
+  @override
+  String get innerGridLabel => 'Внутренние ряды';
+
+  @override
+  String get lineThickness => 'Толщина';
+
+  @override
+  String get reportTabYarns => 'Пряжа';
+
+  @override
+  String get reportTabShades => 'Оттенки';
+
+  @override
+  String get shadeMainTitle => 'Основные цвета (7 оттенков)';
+
+  @override
+  String get shadeSecondaryTitle => 'Вторичные и оттенки кожи (3 оттенка)';
+
+  @override
+  String get shadeSingleTitle => 'Отдельные цвета';
+
+  @override
+  String get shadeNewTitle => 'Новые обнаруженные цвета';
+
+  @override
+  String get shadeNoneFound => 'В этой группе цвета не обнаружены';
+
+  @override
+  String get shadeSummaryTitle => 'Сводка по семействам оттенков';
+
+  @override
+  String get expGridJpgTitle => 'Печатная сетка (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'Компактный JPG с вашими цветами и толщиной рамки 10×10 и внутренних линий.';
+
+  @override
+  String get unitPx => 'px';
+
+  @override
+  String get unitMm => 'мм';
 }

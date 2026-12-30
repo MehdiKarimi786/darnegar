@@ -401,4 +401,81 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get aboutTitle => 'Σχετικά';
+
+  @override
+  String get cropImage => 'Περικοπή';
+
+  @override
+  String get applyCrop => 'Εφαρμογή';
+
+  @override
+  String get resetToOriginal => 'Επαναφορά Πρωτοτύπου';
+
+  @override
+  String get cropFree => 'Ελεύθερο';
+
+  @override
+  String get knotPaintEditor => 'Επεξεργαστής Κόμπων';
+
+  @override
+  String get eyedropper => 'Σταγονόμετρο';
+
+  @override
+  String get undoAction => 'Αναίρεση';
+
+  @override
+  String get redoAction => 'Επανάληψη';
+
+  @override
+  String get addCustomYarn => 'Προσθήκη Νήματος';
+
+  @override
+  String get paintHint =>
+      'Πατήστε ή σύρετε στους κόμπους για να βάψετε με το επιλεγμένο νήμα';
+
+  @override
+  String get outerGridLabel => 'Πλαίσιο 10×10';
+
+  @override
+  String get innerGridLabel => 'Εσωτερικές Γραμμές';
+
+  @override
+  String get lineThickness => 'Πάχος';
+
+  @override
+  String get reportTabYarns => 'Νήματα';
+
+  @override
+  String get reportTabShades => 'Οικογένειες Τόνων';
+
+  @override
+  String get shadeMainTitle => 'Κύρια Χρώματα (7 Τόνοι)';
+
+  @override
+  String get shadeSecondaryTitle => 'Δευτερεύοντα & Τόνοι Δέρματος (3 Τόνοι)';
+
+  @override
+  String get shadeSingleTitle => 'Μεμονωμένα Χρώματα';
+
+  @override
+  String get shadeNewTitle => 'Νέα Εντοπισμένα Χρώματα';
+
+  @override
+  String get shadeNoneFound => 'Δεν εντοπίστηκαν χρώματα σε αυτή την κατηγορία';
+
+  @override
+  String get shadeSummaryTitle => 'Σύνοψη Οικογενειών Τόνων';
+
+  @override
+  String get expGridJpgTitle => 'Εκτυπώσιμος Χάρτης Πλέγματος (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'Συμπαγής εικόνα JPG με προσαρμοσμένες γραμμές πλαισίου 10×10 και εσωτερικών σειρών.';
+
+  @override
+  String get unitPx => 'px';
+
+  @override
+  String get unitMm => 'χιλ.';
 }

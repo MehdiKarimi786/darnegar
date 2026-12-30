@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
 
 import '../core/utils/file_exporter.dart';
 import '../models/carpet_config.dart';
 import '../models/carpet_pattern_result.dart';
+import '../models/grid_style_config.dart';
 import '../services/carpet_processor.dart';
 import '../services/exporters/bmp_8bit_encoder.dart';
 import '../services/exporters/grid_png_encoder.dart';
@@ -24,6 +28,7 @@ enum ExportFormatType {
   loomCsv,
   weaveRleTxt,
   gridPng,
+  gridJpg,
   tuftingSvg,
   pdfReport,
   jsonReport,
@@ -34,19 +39,27 @@ class InspectedKnot {
   const InspectedKnot({
     required this.rowFromBottom,
     required this.colFromLeft,
+    required this.rowFromTop,
+    required this.colZeroBased,
     required this.paletteIndex,
   });
 
   final int rowFromBottom;
   final int colFromLeft;
+  final int rowFromTop;
+  final int colZeroBased;
   final int paletteIndex;
 }
 
 class StudioController extends ChangeNotifier {
+  static const int _maxUndoHistory = 40;
+
+  Uint8List? _originalUncroppedBytes;
   Uint8List? _sourceBytes;
   String _sourceName = '';
   int _sourceWidth = 0;
   int _sourceHeight = 0;
+  bool _isCropped = false;
 
   CarpetConfig _config = const CarpetConfig();
   CarpetPatternResult? _result;
@@ -55,22 +68,45 @@ class StudioController extends ChangeNotifier {
 
   CanvasViewMode _viewMode = CanvasViewMode.quantized;
   bool _showKnotGrid = false;
+  GridStyleConfig _gridStyle = const GridStyleConfig();
+  DimensionUnit _dimensionUnit = DimensionUnit.cm;
   double _compareSplit = 0.5;
   InspectedKnot? _inspectedKnot;
+
+  // Per-knot paint editor state
+  bool _isKnotEditorMode = false;
+  bool _isEyedropperActive = false;
+  int _selectedBrushIndex = 0;
+  final List<Uint8List> _undoStack = [];
+  final List<Uint8List> _redoStack = [];
+  bool _strokeInProgress = false;
 
   bool _isProcessing = false;
   String? _errorMessage;
 
   Uint8List? get sourceBytes => _sourceBytes;
+  Uint8List? get originalUncroppedBytes => _originalUncroppedBytes;
   String get sourceName => _sourceName;
+  int get sourceWidth => _sourceWidth;
+  int get sourceHeight => _sourceHeight;
   bool get hasImage => _sourceBytes != null;
+  bool get isCropped => _isCropped;
   CarpetConfig get config => _config;
   CarpetPatternResult? get result => _result;
   int? get isolatedPaletteIndex => _isolatedPaletteIndex;
   CanvasViewMode get viewMode => _viewMode;
   bool get showKnotGrid => _showKnotGrid;
+  GridStyleConfig get gridStyle => _gridStyle;
+  DimensionUnit get dimensionUnit => _dimensionUnit;
   double get compareSplit => _compareSplit;
   InspectedKnot? get inspectedKnot => _inspectedKnot;
+
+  bool get isKnotEditorMode => _isKnotEditorMode;
+  bool get isEyedropperActive => _isEyedropperActive;
+  int get selectedBrushIndex => _selectedBrushIndex;
+  bool get canUndo => _undoStack.isNotEmpty;
+  bool get canRedo => _redoStack.isNotEmpty;
+
   bool get isProcessing => _isProcessing;
   String? get errorMessage => _errorMessage;
 
@@ -124,12 +160,15 @@ class StudioController extends ChangeNotifier {
   Future<void> loadImageBytes({
     required Uint8List bytes,
     required String fileName,
+    bool preserveOriginalUncropped = false,
   }) async {
     _isProcessing = true;
     _errorMessage = null;
     _isolatedPaletteIndex = null;
     _isolatedPreviewPng = null;
     _inspectedKnot = null;
+    _undoStack.clear();
+    _redoStack.clear();
     notifyListeners();
 
     try {
@@ -141,6 +180,10 @@ class StudioController extends ChangeNotifier {
         return;
       }
 
+      if (!preserveOriginalUncropped) {
+        _originalUncroppedBytes = bytes;
+        _isCropped = false;
+      }
       _sourceBytes = bytes;
       _sourceName = fileName;
       _sourceWidth = decoded.width;
@@ -160,6 +203,70 @@ class StudioController extends ChangeNotifier {
       _isProcessing = false;
       notifyListeners();
     }
+  }
+
+  /// Crops the current source image using normalized [0..1] coordinates and reprocesses.
+  Future<void> cropCurrentImage(Rect normalizedRect) async {
+    final baseBytes = _sourceBytes;
+    if (baseBytes == null) return;
+
+    _isProcessing = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final decoded = img.decodeImage(baseBytes);
+      if (decoded == null) {
+        _isProcessing = false;
+        notifyListeners();
+        return;
+      }
+
+      final x = (normalizedRect.left.clamp(0.0, 0.98) * decoded.width).round();
+      final y = (normalizedRect.top.clamp(0.0, 0.98) * decoded.height).round();
+      final w = math.max(
+        16,
+        (normalizedRect.width.clamp(0.02, 1.0) * decoded.width).round(),
+      );
+      final h = math.max(
+        16,
+        (normalizedRect.height.clamp(0.02, 1.0) * decoded.height).round(),
+      );
+      final safeW = math.min(w, decoded.width - x);
+      final safeH = math.min(h, decoded.height - y);
+
+      final cropped = img.copyCrop(
+        decoded,
+        x: x,
+        y: y,
+        width: safeW,
+        height: safeH,
+      );
+      final croppedBytes = Uint8List.fromList(img.encodePng(cropped));
+      _isCropped = true;
+
+      await loadImageBytes(
+        bytes: croppedBytes,
+        fileName: _sourceName,
+        preserveOriginalUncropped: true,
+      );
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isProcessing = false;
+      notifyListeners();
+    }
+  }
+
+  /// Restores the original uncropped source image and clears manual knot edits.
+  Future<void> resetToOriginalImage() async {
+    final original = _originalUncroppedBytes;
+    if (original == null) return;
+    _isCropped = false;
+    await loadImageBytes(
+      bytes: original,
+      fileName: _sourceName,
+      preserveOriginalUncropped: false,
+    );
   }
 
   void updateConfig(CarpetConfig nextConfig, {bool autoProcess = false}) {
@@ -207,6 +314,8 @@ class StudioController extends ChangeNotifier {
     _isolatedPaletteIndex = null;
     _isolatedPreviewPng = null;
     _inspectedKnot = null;
+    _undoStack.clear();
+    _redoStack.clear();
     notifyListeners();
 
     try {
@@ -220,6 +329,9 @@ class StudioController extends ChangeNotifier {
           : await compute(CarpetProcessor.process, req);
 
       _result = processed;
+      if (_selectedBrushIndex >= processed.paletteArgb.length) {
+        _selectedBrushIndex = 0;
+      }
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -231,6 +343,9 @@ class StudioController extends ChangeNotifier {
   void setViewMode(CanvasViewMode mode) {
     if (_viewMode == mode) return;
     _viewMode = mode;
+    if (mode != CanvasViewMode.quantized && _isKnotEditorMode) {
+      _isKnotEditorMode = false;
+    }
     notifyListeners();
   }
 
@@ -240,23 +355,267 @@ class StudioController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateGridStyle(GridStyleConfig nextStyle) {
+    _gridStyle = nextStyle;
+    notifyListeners();
+  }
+
+  void setDimensionUnit(DimensionUnit unit) {
+    if (_dimensionUnit == unit) return;
+    _dimensionUnit = unit;
+    notifyListeners();
+  }
+
   void setCompareSplit(double value) {
     _compareSplit = value.clamp(0.05, 0.95);
     notifyListeners();
   }
 
-  void inspectKnotAtNormalized(double nx, double ny) {
+  // --- Per-Knot Paint Editor ---
+
+  void setKnotEditorMode(bool enabled) {
+    if (_isKnotEditorMode == enabled) return;
+    _isKnotEditorMode = enabled;
+    if (enabled) {
+      _viewMode = CanvasViewMode.quantized;
+      _showKnotGrid = true;
+      _isolatedPaletteIndex = null;
+      _isolatedPreviewPng = null;
+    } else {
+      _isEyedropperActive = false;
+    }
+    notifyListeners();
+  }
+
+  void setEyedropperActive(bool active) {
+    if (_isEyedropperActive == active) return;
+    _isEyedropperActive = active;
+    notifyListeners();
+  }
+
+  void selectBrushPaletteIndex(int index) {
+    final res = _result;
+    if (res == null || index < 0 || index >= res.paletteArgb.length) return;
+    _selectedBrushIndex = index;
+    _isEyedropperActive = false;
+    notifyListeners();
+  }
+
+  void addCustomYarnColor(int argb) {
     final res = _result;
     if (res == null) return;
+    final existingIdx = res.paletteArgb.indexOf(argb);
+    if (existingIdx != -1) {
+      _selectedBrushIndex = existingIdx;
+      _isEyedropperActive = false;
+      notifyListeners();
+      return;
+    }
+    if (res.paletteArgb.length >= 32) return;
+
+    final updatedPalette = [...res.paletteArgb, argb];
+    _result = CarpetProcessor.rebuildWithUpdatedPalette(
+      current: res,
+      updatedPaletteArgb: updatedPalette,
+    );
+    _selectedBrushIndex = updatedPalette.length - 1;
+    _isEyedropperActive = false;
+    notifyListeners();
+  }
+
+  void beginPaintStroke() {
+    final res = _result;
+    if (res == null || !_isKnotEditorMode || _isEyedropperActive) return;
+    _pushUndoSnapshot(res.indices);
+    _strokeInProgress = true;
+  }
+
+  void endPaintStroke() {
+    if (!_strokeInProgress) return;
+    _strokeInProgress = false;
+    _refreshReportAfterKnotEdits();
+  }
+
+  void paintOrInspectAtNormalized(
+    double nx,
+    double ny, {
+    bool isDrag = false,
+  }) {
+    final res = _result;
+    if (res == null) return;
+
     final col = (nx * res.gridWidth).floor().clamp(0, res.gridWidth - 1);
     final rowTop = (ny * res.gridHeight).floor().clamp(0, res.gridHeight - 1);
-    final pIdx = res.indexAt(col, rowTop);
+
+    if (!_isKnotEditorMode) {
+      final pIdx = res.indexAt(col, rowTop);
+      _inspectedKnot = InspectedKnot(
+        rowFromBottom: res.gridHeight - rowTop,
+        colFromLeft: col + 1,
+        rowFromTop: rowTop,
+        colZeroBased: col,
+        paletteIndex: pIdx,
+      );
+      notifyListeners();
+      return;
+    }
+
+    if (_isEyedropperActive) {
+      final pickedIdx = res.indexAt(col, rowTop);
+      _selectedBrushIndex = pickedIdx;
+      _isEyedropperActive = false;
+      _inspectedKnot = InspectedKnot(
+        rowFromBottom: res.gridHeight - rowTop,
+        colFromLeft: col + 1,
+        rowFromTop: rowTop,
+        colZeroBased: col,
+        paletteIndex: pickedIdx,
+      );
+      notifyListeners();
+      return;
+    }
+
+    final offset = rowTop * res.gridWidth + col;
+    if (res.indices[offset] == _selectedBrushIndex) {
+      _inspectedKnot = InspectedKnot(
+        rowFromBottom: res.gridHeight - rowTop,
+        colFromLeft: col + 1,
+        rowFromTop: rowTop,
+        colZeroBased: col,
+        paletteIndex: _selectedBrushIndex,
+      );
+      notifyListeners();
+      return;
+    }
+
+    if (!_strokeInProgress) {
+      _pushUndoSnapshot(res.indices);
+    }
+
+    final nextIndices = Uint8List.fromList(res.indices);
+    nextIndices[offset] = _selectedBrushIndex;
+
+    final previewPng = CarpetProcessor.renderQuantizedPreviewPng(
+      indices: nextIndices,
+      paletteArgb: res.paletteArgb,
+      gridWidth: res.gridWidth,
+      gridHeight: res.gridHeight,
+    );
+
+    final nextReport = isDrag
+        ? res.report
+        : CarpetProcessor.buildColorAnalysisReport(
+            sourceName: res.report.sourceName,
+            sourceWidth: res.report.sourceWidth,
+            sourceHeight: res.report.sourceHeight,
+            config: res.report.config,
+            gridWidth: res.gridWidth,
+            gridHeight: res.gridHeight,
+            indices: nextIndices,
+            paletteArgb: res.paletteArgb,
+          );
+
+    _result = CarpetPatternResult(
+      gridWidth: res.gridWidth,
+      gridHeight: res.gridHeight,
+      indices: nextIndices,
+      paletteArgb: res.paletteArgb,
+      quantizedPreviewPng: previewPng,
+      originalPreviewPng: res.originalPreviewPng,
+      report: nextReport,
+    );
     _inspectedKnot = InspectedKnot(
       rowFromBottom: res.gridHeight - rowTop,
       colFromLeft: col + 1,
-      paletteIndex: pIdx,
+      rowFromTop: rowTop,
+      colZeroBased: col,
+      paletteIndex: _selectedBrushIndex,
     );
     notifyListeners();
+  }
+
+  void _refreshReportAfterKnotEdits() {
+    final res = _result;
+    if (res == null) return;
+    final nextReport = CarpetProcessor.buildColorAnalysisReport(
+      sourceName: res.report.sourceName,
+      sourceWidth: res.report.sourceWidth,
+      sourceHeight: res.report.sourceHeight,
+      config: res.report.config,
+      gridWidth: res.gridWidth,
+      gridHeight: res.gridHeight,
+      indices: res.indices,
+      paletteArgb: res.paletteArgb,
+    );
+    _result = CarpetPatternResult(
+      gridWidth: res.gridWidth,
+      gridHeight: res.gridHeight,
+      indices: res.indices,
+      paletteArgb: res.paletteArgb,
+      quantizedPreviewPng: res.quantizedPreviewPng,
+      originalPreviewPng: res.originalPreviewPng,
+      report: nextReport,
+    );
+    notifyListeners();
+  }
+
+  void _pushUndoSnapshot(Uint8List indices) {
+    _undoStack.add(Uint8List.fromList(indices));
+    if (_undoStack.length > _maxUndoHistory) {
+      _undoStack.removeAt(0);
+    }
+    _redoStack.clear();
+  }
+
+  void undoKnotEdit() {
+    final res = _result;
+    if (res == null || _undoStack.isEmpty) return;
+    _redoStack.add(Uint8List.fromList(res.indices));
+    final prevIndices = _undoStack.removeLast();
+    _applyEditedIndices(prevIndices);
+  }
+
+  void redoKnotEdit() {
+    final res = _result;
+    if (res == null || _redoStack.isEmpty) return;
+    _undoStack.add(Uint8List.fromList(res.indices));
+    final nextIndices = _redoStack.removeLast();
+    _applyEditedIndices(nextIndices);
+  }
+
+  void _applyEditedIndices(Uint8List nextIndices) {
+    final res = _result;
+    if (res == null) return;
+    final previewPng = CarpetProcessor.renderQuantizedPreviewPng(
+      indices: nextIndices,
+      paletteArgb: res.paletteArgb,
+      gridWidth: res.gridWidth,
+      gridHeight: res.gridHeight,
+    );
+    final nextReport = CarpetProcessor.buildColorAnalysisReport(
+      sourceName: res.report.sourceName,
+      sourceWidth: res.report.sourceWidth,
+      sourceHeight: res.report.sourceHeight,
+      config: res.report.config,
+      gridWidth: res.gridWidth,
+      gridHeight: res.gridHeight,
+      indices: nextIndices,
+      paletteArgb: res.paletteArgb,
+    );
+    _result = CarpetPatternResult(
+      gridWidth: res.gridWidth,
+      gridHeight: res.gridHeight,
+      indices: nextIndices,
+      paletteArgb: res.paletteArgb,
+      quantizedPreviewPng: previewPng,
+      originalPreviewPng: res.originalPreviewPng,
+      report: nextReport,
+    );
+    notifyListeners();
+  }
+
+  void inspectKnotAtNormalized(double nx, double ny) {
+    paintOrInspectAtNormalized(nx, ny);
   }
 
   void toggleIsolateColor(int paletteIndex) {
@@ -341,9 +700,13 @@ class StudioController extends ChangeNotifier {
         fileName = '${stem}_weave_codes_rle.txt';
         mimeType = 'text/plain';
       case ExportFormatType.gridPng:
-        bytes = GridPngEncoder.encode(res);
+        bytes = GridPngEncoder.encode(res, style: _gridStyle);
         fileName = '${stem}_knot_grid.png';
         mimeType = 'image/png';
+      case ExportFormatType.gridJpg:
+        bytes = GridPngEncoder.encodeJpg(res, style: _gridStyle);
+        fileName = '${stem}_knot_grid.jpg';
+        mimeType = 'image/jpeg';
       case ExportFormatType.tuftingSvg:
         bytes = SvgTuftingExporter.encode(res);
         fileName = '${stem}_tufting_layers.svg';

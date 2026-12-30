@@ -401,4 +401,81 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutTitle => 'À propos';
+
+  @override
+  String get cropImage => 'Recadrer';
+
+  @override
+  String get applyCrop => 'Appliquer';
+
+  @override
+  String get resetToOriginal => 'Réinitialiser l\'original';
+
+  @override
+  String get cropFree => 'Libre';
+
+  @override
+  String get knotPaintEditor => 'Éditeur de nœuds';
+
+  @override
+  String get eyedropper => 'Pipette';
+
+  @override
+  String get undoAction => 'Annuler';
+
+  @override
+  String get redoAction => 'Rétablir';
+
+  @override
+  String get addCustomYarn => 'Ajouter un fil';
+
+  @override
+  String get paintHint =>
+      'Touchez ou glissez sur les nœuds pour peindre avec le fil choisi';
+
+  @override
+  String get outerGridLabel => 'Cadre 10×10';
+
+  @override
+  String get innerGridLabel => 'Lignes internes';
+
+  @override
+  String get lineThickness => 'Épaisseur';
+
+  @override
+  String get reportTabYarns => 'Fils';
+
+  @override
+  String get reportTabShades => 'Familles teintes';
+
+  @override
+  String get shadeMainTitle => 'Couleurs principales (7 nuances)';
+
+  @override
+  String get shadeSecondaryTitle => 'Secondaires & carnations (3 nuances)';
+
+  @override
+  String get shadeSingleTitle => 'Couleurs uniques';
+
+  @override
+  String get shadeNewTitle => 'Nouvelles couleurs détectées';
+
+  @override
+  String get shadeNoneFound => 'Aucune couleur détectée dans cette catégorie';
+
+  @override
+  String get shadeSummaryTitle => 'Résumé des familles de teintes';
+
+  @override
+  String get expGridJpgTitle => 'Grille imprimable rapide (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'Image JPG compacte avec cadre 10×10 et lignes internes personnalisées.';
+
+  @override
+  String get unitPx => 'px';
+
+  @override
+  String get unitMm => 'mm';
 }

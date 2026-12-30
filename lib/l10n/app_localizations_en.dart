@@ -399,4 +399,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutTitle => 'About';
+
+  @override
+  String get cropImage => 'Crop Image';
+
+  @override
+  String get applyCrop => 'Apply Crop';
+
+  @override
+  String get resetToOriginal => 'Reset to Original';
+
+  @override
+  String get cropFree => 'Free';
+
+  @override
+  String get knotPaintEditor => 'Knot Editor';
+
+  @override
+  String get eyedropper => 'Eyedropper';
+
+  @override
+  String get undoAction => 'Undo';
+
+  @override
+  String get redoAction => 'Redo';
+
+  @override
+  String get addCustomYarn => 'Add Yarn Color';
+
+  @override
+  String get paintHint =>
+      'Tap or drag on knots to paint with the selected yarn color';
+
+  @override
+  String get outerGridLabel => '10×10 Frame';
+
+  @override
+  String get innerGridLabel => 'Inner Sub-Rows';
+
+  @override
+  String get lineThickness => 'Thickness';
+
+  @override
+  String get reportTabYarns => 'Yarn Telemetry';
+
+  @override
+  String get reportTabShades => 'Shade Families';
+
+  @override
+  String get shadeMainTitle => 'Main Colors (7 Shades)';
+
+  @override
+  String get shadeSecondaryTitle => 'Secondary & Skin Tones (3 Shades)';
+
+  @override
+  String get shadeSingleTitle => 'Single Colors';
+
+  @override
+  String get shadeNewTitle => 'Detected New Colors';
+
+  @override
+  String get shadeNoneFound => 'No colors detected in this category';
+
+  @override
+  String get shadeSummaryTitle => 'Shade Family Summary';
+
+  @override
+  String get expGridJpgTitle => 'Printable Knot Grid Chart (JPG)';
+
+  @override
+  String get expGridJpgDesc =>
+      'Compact JPG chart with your custom 10×10 outer frame and inner sub-row grid lines.';
+
+  @override
+  String get unitPx => 'px';
+
+  @override
+  String get unitMm => 'mm';
 }
