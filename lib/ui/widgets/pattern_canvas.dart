@@ -1128,13 +1128,14 @@ class _EmptyStudioState extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Card(
-          margin: const EdgeInsets.all(24),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Card(
+            margin: const EdgeInsets.all(24),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
@@ -1223,7 +1224,8 @@ class _EmptyStudioState extends StatelessWidget {
                     );
                   }).toList(),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
