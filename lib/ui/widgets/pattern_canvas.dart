@@ -371,7 +371,7 @@ class _PatternCanvasState extends State<PatternCanvas> {
               child: InteractiveViewer(
                 minScale: 0.6,
                 maxScale: 24.0,
-                panEnabled: !controller.isKnotEditorMode || _isPanTool,
+                panEnabled: (!controller.isKnotEditorMode || _isPanTool) && controller.viewMode != CanvasViewMode.compare,
                 onInteractionStart: (_) {
                   if (!controller.isKnotEditorMode || _isPanTool) {
                     setState(() => _isDraggingPan = true);
@@ -538,6 +538,50 @@ class _PatternCanvasState extends State<PatternCanvas> {
                                           cols: res.gridWidth,
                                           rows: res.gridHeight,
                                           knot: controller.inspectedKnot!,
+                                        ),
+                                      ),
+                                    ),
+                                  if (controller.viewMode ==
+                                      CanvasViewMode.compare)
+                                    Positioned.fill(
+                                      child: MouseRegion(
+                                        cursor:
+                                            SystemMouseCursors.resizeLeftRight,
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTapDown: (details) {
+                                            final isRtl =
+                                                Directionality.of(context) ==
+                                                    TextDirection.rtl;
+                                            final nx = (details.localPosition.dx /
+                                                    constraints.maxWidth)
+                                                .clamp(0.0, 1.0);
+                                            controller.setCompareSplit(
+                                              isRtl ? 1.0 - nx : nx,
+                                            );
+                                          },
+                                          onHorizontalDragStart: (details) {
+                                            final isRtl =
+                                                Directionality.of(context) ==
+                                                    TextDirection.rtl;
+                                            final nx = (details.localPosition.dx /
+                                                    constraints.maxWidth)
+                                                .clamp(0.0, 1.0);
+                                            controller.setCompareSplit(
+                                              isRtl ? 1.0 - nx : nx,
+                                            );
+                                          },
+                                          onHorizontalDragUpdate: (details) {
+                                            final isRtl =
+                                                Directionality.of(context) ==
+                                                    TextDirection.rtl;
+                                            final nx = (details.localPosition.dx /
+                                                    constraints.maxWidth)
+                                                .clamp(0.0, 1.0);
+                                            controller.setCompareSplit(
+                                              isRtl ? 1.0 - nx : nx,
+                                            );
+                                          },
                                         ),
                                       ),
                                     ),

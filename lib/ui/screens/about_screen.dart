@@ -353,54 +353,18 @@ class _AboutScreenState extends State<AboutScreen> {
                           if (AboutInfo.ideaAuthorEmail.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             const Divider(height: 1),
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              onTap: () => _openUrl(
+                            _ContactLinkRow(
+                              icon: Icons.email_outlined,
+                              label: 'Email',
+                              value: AboutInfo.ideaAuthorEmail,
+                              accentColor: accentColor,
+                              onOpen: () => _openUrl(
                                 'mailto:${AboutInfo.ideaAuthorEmail}',
                               ),
-                              leading: Icon(
-                                Icons.email_outlined,
-                                color: accentColor,
-                              ),
-                              title: const Text(
+                              onCopy: () => _copyField(
+                                context,
                                 'Email',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              subtitle: Text(
                                 AboutInfo.ideaAuthorEmail,
-                                textDirection: TextDirection.ltr,
-                                style: TextStyle(
-                                  color: accentColor,
-                                  decoration: TextDecoration.underline,
-                                  decorationColor: accentColor,
-                                ),
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Open Email',
-                                    icon: const Icon(
-                                      Icons.open_in_new_rounded,
-                                      size: 18,
-                                    ),
-                                    onPressed: () => _openUrl(
-                                      'mailto:${AboutInfo.ideaAuthorEmail}',
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Copy Email',
-                                    icon: const Icon(
-                                      Icons.copy_rounded,
-                                      size: 18,
-                                    ),
-                                    onPressed: () => _copyField(
-                                      context,
-                                      'Email',
-                                      AboutInfo.ideaAuthorEmail,
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
                           ],
@@ -478,53 +442,18 @@ class _AboutScreenState extends State<AboutScreen> {
                           const SizedBox(height: 12),
                           const Divider(height: 1),
                           for (final entry in contactEntries)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              onTap: entry.launchTarget != null
+                            _ContactLinkRow(
+                              icon: entry.icon,
+                              label: entry.label,
+                              value: entry.value,
+                              accentColor: accentColor,
+                              onOpen: entry.launchTarget != null
                                   ? () => _openUrl(entry.launchTarget!)
                                   : null,
-                              leading: Icon(entry.icon, color: accentColor),
-                              title: Text(
+                              onCopy: () => _copyField(
+                                context,
                                 entry.label,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              subtitle: Text(
                                 entry.value,
-                                textDirection: TextDirection.ltr,
-                                style: entry.launchTarget != null
-                                    ? TextStyle(
-                                        color: accentColor,
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: accentColor,
-                                      )
-                                    : null,
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (entry.launchTarget != null)
-                                    IconButton(
-                                      tooltip: 'Open ${entry.label}',
-                                      icon: const Icon(
-                                        Icons.open_in_new_rounded,
-                                        size: 18,
-                                      ),
-                                      onPressed: () =>
-                                          _openUrl(entry.launchTarget!),
-                                    ),
-                                  IconButton(
-                                    tooltip: 'Copy ${entry.label}',
-                                    icon: const Icon(
-                                      Icons.copy_rounded,
-                                      size: 18,
-                                    ),
-                                    onPressed: () => _copyField(
-                                      context,
-                                      entry.label,
-                                      entry.value,
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
                         ],
@@ -559,6 +488,90 @@ class _AboutScreenState extends State<AboutScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ContactLinkRow extends StatelessWidget {
+  const _ContactLinkRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.accentColor,
+    required this.onCopy,
+    this.onOpen,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color accentColor;
+  final VoidCallback? onOpen;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onOpen,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(icon, color: accentColor, size: 20),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 64,
+              child: Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  value,
+                  textDirection: TextDirection.ltr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: onOpen != null
+                      ? TextStyle(
+                          fontSize: 13,
+                          color: accentColor,
+                          decoration: TextDecoration.underline,
+                          decorationColor: accentColor,
+                        )
+                      : const TextStyle(fontSize: 13),
+                ),
+              ),
+            ),
+            if (onOpen != null)
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                padding: EdgeInsets.zero,
+                tooltip: 'Open $label',
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                onPressed: onOpen,
+              ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+              tooltip: 'Copy $label',
+              icon: const Icon(Icons.copy_rounded, size: 18),
+              onPressed: onCopy,
+            ),
+          ],
         ),
       ),
     );
