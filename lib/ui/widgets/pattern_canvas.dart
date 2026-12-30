@@ -565,9 +565,9 @@ class _PatternCanvasState extends State<PatternCanvas> {
                 Text(l10n.viewOriginal, style: theme.textTheme.labelSmall),
                 Expanded(
                   child: Slider(
-                    value: controller.compareSplit,
-                    min: 0.05,
-                    max: 0.95,
+                    value: controller.compareSplit.clamp(0.0, 1.0),
+                    min: 0.0,
+                    max: 1.0,
                     onChanged: controller.setCompareSplit,
                   ),
                 ),
@@ -1258,6 +1258,7 @@ class _CompareDividerPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (fraction <= 0.001 || fraction >= 0.999) return;
     final x = fromRight ? size.width * (1.0 - fraction) : size.width * fraction;
 
     // Subtle dark halo + crisp saffron-gold vertical split line

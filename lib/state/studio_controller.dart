@@ -371,7 +371,7 @@ class StudioController extends ChangeNotifier {
   }
 
   void setCompareSplit(double value) {
-    _compareSplit = value.clamp(0.05, 0.95);
+    _compareSplit = value.clamp(0.0, 1.0);
     notifyListeners();
   }
 
