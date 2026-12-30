@@ -603,27 +603,25 @@ class _PatternCanvasState extends State<PatternCanvas> {
       case CanvasViewMode.original:
         return originalImg;
       case CanvasViewMode.compare:
+        final isRtl = Directionality.of(context) == TextDirection.rtl;
         return Stack(
           fit: StackFit.expand,
           children: [
             quantizedImg,
             ClipRect(
-              clipper: _HorizontalSplitClipper(controller.compareSplit),
+              clipper: _HorizontalSplitClipper(
+                controller.compareSplit,
+                fromRight: isRtl,
+              ),
               child: originalImg,
             ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final x = constraints.maxWidth * controller.compareSplit;
-                return Positioned(
-                  left: x - 1,
-                  top: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 2.5,
-                    color: DarNegarTheme.saffronGold,
-                  ),
-                );
-              },
+            IgnorePointer(
+              child: CustomPaint(
+                painter: _CompareDividerPainter(
+                  fraction: controller.compareSplit,
+                  fromRight: isRtl,
+                ),
+              ),
             ),
           ],
         );
@@ -1230,16 +1228,74 @@ class _SimpleRgbRow extends StatelessWidget {
 }
 
 class _HorizontalSplitClipper extends CustomClipper<Rect> {
-  _HorizontalSplitClipper(this.fraction);
+  _HorizontalSplitClipper(this.fraction, {this.fromRight = false});
+
   final double fraction;
+  final bool fromRight;
 
   @override
-  Rect getClip(Size size) =>
-      Rect.fromLTWH(0, 0, size.width * fraction, size.height);
+  Rect getClip(Size size) {
+    final splitW = size.width * fraction;
+    if (fromRight) {
+      return Rect.fromLTWH(size.width - splitW, 0, splitW, size.height);
+    }
+    return Rect.fromLTWH(0, 0, splitW, size.height);
+  }
 
   @override
   bool shouldReclip(_HorizontalSplitClipper oldClipper) =>
-      oldClipper.fraction != fraction;
+      oldClipper.fraction != fraction || oldClipper.fromRight != fromRight;
+}
+
+class _CompareDividerPainter extends CustomPainter {
+  _CompareDividerPainter({
+    required this.fraction,
+    required this.fromRight,
+  });
+
+  final double fraction;
+  final bool fromRight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = fromRight ? size.width * (1.0 - fraction) : size.width * fraction;
+
+    // Subtle dark halo + crisp saffron-gold vertical split line
+    canvas.drawLine(
+      Offset(x, 0),
+      Offset(x, size.height),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.45)
+        ..strokeWidth = 4.0,
+    );
+    canvas.drawLine(
+      Offset(x, 0),
+      Offset(x, size.height),
+      Paint()
+        ..color = DarNegarTheme.saffronGold
+        ..strokeWidth = 2.2,
+    );
+
+    // Center divider handle dot
+    final center = Offset(x, size.height / 2);
+    canvas.drawCircle(
+      center,
+      7,
+      Paint()..color = DarNegarTheme.saffronGold,
+    );
+    canvas.drawCircle(
+      center,
+      7,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CompareDividerPainter oldDelegate) =>
+      oldDelegate.fraction != fraction || oldDelegate.fromRight != fromRight;
 }
 
 class _KnotGridPainter extends CustomPainter {
