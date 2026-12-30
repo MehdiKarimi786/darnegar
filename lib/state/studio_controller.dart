@@ -31,6 +31,7 @@ enum ExportFormatType {
   gridJpg,
   tuftingSvg,
   pdfReport,
+  htmlReport,
   jsonReport,
   csvReport,
 }
@@ -138,23 +139,26 @@ class StudioController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadSamplePattern() async {
+  Future<void> loadSamplePattern([
+    SamplePatternType type = SamplePatternType.persianMedallion,
+  ]) async {
     _isProcessing = true;
     _errorMessage = null;
     notifyListeners();
 
+    final spec = SamplePatternGenerator.specFor(type);
     final sampleBytes = kIsWeb
-        ? SamplePatternGenerator.generatePersianMedallionPng()
-        : await compute(_generateSampleIsolate, null);
+        ? SamplePatternGenerator.generatePng(type)
+        : await compute(_generateSampleIsolate, type);
 
     await loadImageBytes(
       bytes: sampleBytes,
-      fileName: 'persian_medallion_sample.png',
+      fileName: spec.fileName,
     );
   }
 
-  static Uint8List _generateSampleIsolate(void _) {
-    return SamplePatternGenerator.generatePersianMedallionPng();
+  static Uint8List _generateSampleIsolate(SamplePatternType type) {
+    return SamplePatternGenerator.generatePng(type);
   }
 
   Future<void> loadImageBytes({
@@ -675,7 +679,10 @@ class StudioController extends ChangeNotifier {
     return cleaned.isEmpty ? 'darnegar_carpet' : 'darnegar_$cleaned';
   }
 
-  Future<ExportOutcome> exportFile(ExportFormatType format) async {
+  Future<ExportOutcome> exportFile(
+    ExportFormatType format, {
+    String languageCode = 'fa',
+  }) async {
     final res = _result;
     if (res == null) {
       return const ExportOutcome(saved: false);
@@ -715,6 +722,13 @@ class StudioController extends ChangeNotifier {
         bytes = await ReportExporter.exportPdfReport(res);
         fileName = '${stem}_color_report.pdf';
         mimeType = 'application/pdf';
+      case ExportFormatType.htmlReport:
+        bytes = ReportExporter.exportHtmlReport(
+          res,
+          languageCode: languageCode,
+        );
+        fileName = '${stem}_color_report.html';
+        mimeType = 'text/html';
       case ExportFormatType.jsonReport:
         bytes = ReportExporter.exportJsonReport(res);
         fileName = '${stem}_analysis.json';

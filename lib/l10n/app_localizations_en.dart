@@ -34,7 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadImage => 'Open Image';
 
   @override
-  String get loadSample => 'Persian Sample';
+  String get loadSample => 'Sample Gallery';
 
   @override
   String get exportFiles => 'Export for Device';
@@ -59,7 +59,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dropOrPickImage => 'Select Image (PNG, JPG, BMP, WebP)';
 
   @override
-  String get trySamplePattern => 'Load Persian Medallion Sample';
+  String get trySamplePattern => 'Browse 6 Prepared Samples';
 
   @override
   String get deviceMode => 'Target Carpet Device';

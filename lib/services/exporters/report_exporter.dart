@@ -6,12 +6,42 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../models/carpet_config.dart';
 import '../../models/carpet_pattern_result.dart';
+import '../shade_family_analyzer.dart';
 
-/// Exports detailed Color & Yarn Analysis Reports in PDF, JSON, and CSV formats.
+/// Exports detailed Color, Yarn, and Shade-Family Analysis Reports in
+/// PDF, standalone RTL/LTR HTML, JSON, and Excel-ready CSV formats.
 class ReportExporter {
   static Uint8List exportJsonReport(CarpetPatternResult result) {
+    final base = Map<String, dynamic>.from(result.report.toJson());
+    final shades = ShadeFamilyAnalyzer.analyze(result.report.colors);
+
+    List<Map<String, dynamic>> encodeShades(List<ShadeFamilyEntry> entries) {
+      return entries
+          .map(
+            (e) => {
+              'familyFa': e.familyNameFa,
+              'familyEn': e.familyNameEn,
+              'shadeFa': e.shadeNameFa,
+              'shadeEn': e.shadeNameEn,
+              'hex':
+                  '#${((e.argb >> 16) & 0xFF).toRadixString(16).padLeft(2, '0')}${((e.argb >> 8) & 0xFF).toRadixString(16).padLeft(2, '0')}${(e.argb & 0xFF).toRadixString(16).padLeft(2, '0')}'.toUpperCase(),
+              'knotCount': e.knotCount,
+              'percentage': double.parse(e.percentage.toStringAsFixed(2)),
+            },
+          )
+          .toList();
+    }
+
+    base['shadeFamilies'] = {
+      'totalDetectedShades': shades.totalDetectedShades,
+      'main7Shade': encodeShades(shades.mainEntries),
+      'secondary3ShadeAndSkin': encodeShades(shades.secondaryEntries),
+      'singleColors': encodeShades(shades.singleEntries),
+      'newColors': encodeShades(shades.newEntries),
+    };
+
     const encoder = JsonEncoder.withIndent('  ');
-    final jsonString = encoder.convert(result.report.toJson());
+    final jsonString = encoder.convert(base);
     return Uint8List.fromList(utf8.encode(jsonString));
   }
 
@@ -31,12 +61,188 @@ class ReportExporter {
         '${c.estimatedWeightGrams.toStringAsFixed(1)},${c.estimatedLengthMeters.toStringAsFixed(1)}',
       );
     }
+
+    // Append Shade Families section
+    final shades = ShadeFamilyAnalyzer.analyze(result.report.colors);
+    sb.writeln();
+    sb.writeln('ShadeCategory,Family_FA,Family_EN,Shade_FA,Shade_EN,Hex,PhysicalKnots,SharePercent');
+    void writeEntries(String cat, List<ShadeFamilyEntry> list) {
+      for (final e in list) {
+        final hex =
+            '#${((e.argb >> 16) & 0xFF).toRadixString(16).padLeft(2, '0')}${((e.argb >> 8) & 0xFF).toRadixString(16).padLeft(2, '0')}${(e.argb & 0xFF).toRadixString(16).padLeft(2, '0')}'
+                .toUpperCase();
+        sb.writeln(
+          '$cat,"${e.familyNameFa}","${e.familyNameEn}","${e.shadeNameFa}","${e.shadeNameEn}",$hex,${e.knotCount},${e.percentage.toStringAsFixed(2)}',
+        );
+      }
+    }
+
+    writeEntries('Main_7Shade', shades.mainEntries);
+    writeEntries('Secondary_3Shade_And_Skin', shades.secondaryEntries);
+    writeEntries('Single_Color', shades.singleEntries);
+    writeEntries('New_Color', shades.newEntries);
+
     return Uint8List.fromList(utf8.encode(sb.toString()));
+  }
+
+  /// Exports a standalone printable HTML report with full Persian/RTL & multilingual
+  /// UTF-8 rendering, embedded pattern preview, KPIs, yarn BOM table, and Shade Families.
+  static Uint8List exportHtmlReport(
+    CarpetPatternResult result, {
+    String languageCode = 'fa',
+  }) {
+    final report = result.report;
+    final cfg = report.config;
+    final shades = ShadeFamilyAnalyzer.analyze(report.colors);
+    final isRtl = languageCode == 'fa' || languageCode == 'ar';
+    final dir = isRtl ? 'rtl' : 'ltr';
+    final previewB64 = base64Encode(result.quantizedPreviewPng);
+
+    String esc(String s) => const HtmlEscape().convert(s);
+    String fmtWeight(double g) =>
+        g >= 1000 ? '${(g / 1000).toStringAsFixed(2)} kg' : '${g.toStringAsFixed(0)} g';
+    String hexOf(int argb) =>
+        '#${((argb >> 16) & 0xFF).toRadixString(16).padLeft(2, '0')}${((argb >> 8) & 0xFF).toRadixString(16).padLeft(2, '0')}${(argb & 0xFF).toRadixString(16).padLeft(2, '0')}'
+            .toUpperCase();
+
+    final title = isRtl
+        ? 'گزارش جامع تحلیل رنگ و نخ — دارنگار'
+        : 'DarNegar — Carpet Color & Yarn Analysis Report';
+
+    String buildShadeRows(List<ShadeFamilyEntry> entries) {
+      if (entries.isEmpty) {
+        return '<div class="empty">${isRtl ? 'هیچ رنگی در این گروه شناسایی نشد' : 'No colors detected in this category'}</div>';
+      }
+      final b = StringBuffer();
+      for (final e in entries) {
+        final hex = hexOf(e.argb);
+        b.writeln('''
+          <div class="shade-row">
+            <span class="swatch" style="background:$hex"></span>
+            <span class="shade-name">${esc(e.localizedLabel(languageCode))}</span>
+            <span class="shade-meta">${e.percentage.toStringAsFixed(1)}% (${e.knotCount})</span>
+          </div>
+        ''');
+      }
+      return b.toString();
+    }
+
+    final yarnRows = StringBuffer();
+    for (final c in report.colors) {
+      yarnRows.writeln('''
+        <tr>
+          <td><span class="swatch" style="background:${c.hex}"></span></td>
+          <td><strong>${c.yarnCode}</strong></td>
+          <td>${esc(c.dyeMatch.localizedName(languageCode))}</td>
+          <td dir="ltr">${c.hex}<br><small>${c.r}, ${c.g}, ${c.b}</small></td>
+          <td dir="ltr"><small>${c.cmyk.formatted}<br>${c.lab.formatted}</small></td>
+          <td>${c.physicalKnotCount}</td>
+          <td><strong>${c.percentage.toStringAsFixed(1)}%</strong></td>
+          <td>${fmtWeight(c.estimatedWeightGrams)}<br><small>${c.estimatedLengthMeters.toStringAsFixed(0)} m</small></td>
+        </tr>
+      ''');
+    }
+
+    final html = '''<!DOCTYPE html>
+<html lang="$languageCode" dir="$dir">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(title)}</title>
+  <style>
+    body { font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif; background: #f8f5ef; color: #1b2430; margin: 0; padding: 24px; }
+    .page { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .header { background: linear-gradient(135deg, #1b365d, #9e2a2b); color: #fff; padding: 20px 24px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .header h1 { margin: 0; font-size: 20px; }
+    .header p { margin: 4px 0 0; opacity: 0.88; font-size: 13px; }
+    .top-grid { display: grid; grid-template-columns: 200px 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+    @media (max-width: 680px) { .top-grid { grid-template-columns: 1fr; } }
+    .preview-box { background: #f4efe6; border: 1px solid #dfd7c8; border-radius: 10px; padding: 10px; text-align: center; }
+    .preview-box img { max-width: 100%; max-height: 240px; image-rendering: pixelated; border: 1px solid #ccc; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .kpi { background: #faf8f4; border: 1px solid #e6dfd2; border-radius: 8px; padding: 10px 12px; }
+    .kpi-label { font-size: 11px; color: #5c6573; }
+    .kpi-val { font-size: 15px; font-weight: 800; color: #1b365d; margin-top: 3px; }
+    h2 { margin: 26px 0 10px; font-size: 16px; color: #1b365d; border-bottom: 2px solid #e6dfd2; padding-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { background: #1b365d; color: #fff; padding: 8px 6px; text-align: start; }
+    td { border-bottom: 1px solid #ebe6dc; padding: 7px 6px; vertical-align: middle; }
+    tr:nth-child(even) td { background: #fcfbf9; }
+    .swatch { display: inline-block; width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.28); vertical-align: middle; }
+    .shade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .shade-card { background: #faf8f4; border: 1px solid #e6dfd2; border-radius: 10px; padding: 12px; }
+    .shade-card h3 { margin: 0 0 8px; font-size: 13px; color: #9e2a2b; }
+    .shade-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #e5dfd3; font-size: 12px; }
+    .shade-name { flex: 1; font-weight: 600; }
+    .shade-meta { color: #5c6573; font-size: 11px; }
+    .empty { font-size: 12px; color: #7a828e; font-style: italic; }
+    .footer { margin-top: 24px; text-align: center; font-size: 11.5px; color: #6e7785; }
+    @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <div>
+        <h1>${esc(title)}</h1>
+        <p>${esc(report.sourceName)} &bull; ${cfg.deviceType.name} &bull; ${report.generatedAt.toIso8601String().substring(0, 10)}</p>
+      </div>
+      <div><strong>${report.gridWidth} &times; ${report.gridHeight}</strong> (${report.activeColorCount} yarns)</div>
+    </div>
+
+    <div class="top-grid">
+      <div class="preview-box">
+        <img src="data:image/png;base64,$previewB64" alt="Carpet Pattern" />
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">${isRtl ? 'ابعاد فیزیکی فرش' : 'Physical Size'}</div><div class="kpi-val">${cfg.widthCm.toStringAsFixed(1)} &times; ${cfg.heightCm.toStringAsFixed(1)} cm</div></div>
+        <div class="kpi"><div class="kpi-label">${isRtl ? 'تعداد کل گره‌ها' : 'Total Physical Knots'}</div><div class="kpi-val">${report.totalPhysicalKnots}</div></div>
+        <div class="kpi"><div class="kpi-label">${isRtl ? 'وزن تقریبی نخ' : 'Est. Yarn Weight'}</div><div class="kpi-val">${fmtWeight(report.totalEstimatedWeightGrams)}</div></div>
+        <div class="kpi"><div class="kpi-label">${isRtl ? 'متراژ تقریبی نخ' : 'Est. Yarn Length'}</div><div class="kpi-val">${report.totalEstimatedLengthMeters.toStringAsFixed(0)} m</div></div>
+        <div class="kpi"><div class="kpi-label">${isRtl ? 'تعادل دمای رنگ' : 'Warm / Cool / Neutral'}</div><div class="kpi-val">${report.warmPercentage.toStringAsFixed(0)}% / ${report.coolPercentage.toStringAsFixed(0)}% / ${report.neutralPercentage.toStringAsFixed(0)}%</div></div>
+        <div class="kpi"><div class="kpi-label">${isRtl ? 'هارمونی و پیچیدگی' : 'Harmony & Complexity'}</div><div class="kpi-val">${report.harmonyType.name} (${report.weaveComplexityScore.toStringAsFixed(0)}/100)</div></div>
+      </div>
+    </div>
+
+    <h2>${isRtl ? 'جدول تفکیک رنگ نخ‌ها' : 'Yarn Color Palette Breakdown'}</h2>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>${isRtl ? 'کد نخ' : 'Code'}</th>
+          <th>${isRtl ? 'نزدیک‌ترین رنگ فرشی' : 'Closest Carpet Dye'}</th>
+          <th>HEX / RGB</th>
+          <th>CMYK / LAB</th>
+          <th>${isRtl ? 'گره' : 'Knots'}</th>
+          <th>${isRtl ? 'درصد' : 'Share'}</th>
+          <th>${isRtl ? 'مصرف نخ' : 'Est. Yarn'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        $yarnRows
+      </tbody>
+    </table>
+
+    <h2>${isRtl ? 'گروه‌بندی طیف‌های رنگ (شامل رنگ‌های پوست)' : 'Shade Families Breakdown (incl. Skin Tones)'}</h2>
+    <div class="shade-grid">
+      <div class="shade-card"><h3>${isRtl ? 'رنگ‌های اصلی (۷ طیف)' : 'Main Colors (7 Shades)'} (${shades.mainEntries.length})</h3>${buildShadeRows(shades.mainEntries)}</div>
+      <div class="shade-card"><h3>${isRtl ? 'رنگ‌های ثانویه و پوست (۳ طیف)' : 'Secondary & Skin Tones (3 Shades)'} (${shades.secondaryEntries.length})</h3>${buildShadeRows(shades.secondaryEntries)}</div>
+      <div class="shade-card"><h3>${isRtl ? 'رنگ‌های تکی' : 'Single Colors'} (${shades.singleEntries.length})</h3>${buildShadeRows(shades.singleEntries)}</div>
+      <div class="shade-card"><h3>${isRtl ? 'رنگ‌های جدید' : 'Detected New Colors'} (${shades.newEntries.length})</h3>${buildShadeRows(shades.newEntries)}</div>
+    </div>
+
+    <div class="footer">Generated by دارنگار (DarNegar Carpet Studio)</div>
+  </div>
+</body>
+</html>
+''';
+    return Uint8List.fromList(utf8.encode(html));
   }
 
   static Future<Uint8List> exportPdfReport(CarpetPatternResult result) async {
     final report = result.report;
     final cfg = report.config;
+    final shades = ShadeFamilyAnalyzer.analyze(report.colors);
     final doc = pw.Document(
       title: 'DarNegar Color Analysis Report - ${report.sourceName}',
       author: 'DarNegar Carpet Studio',
@@ -52,7 +258,7 @@ class ReportExporter {
         case CarpetDeviceType.machineLoom:
           return 'Machine Loom | ${cfg.reedShaneh} Shaneh x ${cfg.pickTarakom} Tarakom';
         case CarpetDeviceType.handKnotted:
-          return 'Hand-Knotted | ${cfg.rajCount} Raj (knots / 7 cm)';
+          return 'Tableau / Hand-Knotted | ${cfg.rajCount} Raj (knots / 7 cm)';
         case CarpetDeviceType.tuftingCnc:
           return 'CNC / Tufting | ${cfg.tuftingStitchesPer10Cm} stitches / 10 cm';
       }
@@ -65,12 +271,18 @@ class ReportExporter {
       return '${grams.toStringAsFixed(0)} g';
     }
 
+    final allShadeRows = <(String, ShadeFamilyEntry)>[
+      for (final e in shades.mainEntries) ('Main (7-Shade)', e),
+      for (final e in shades.secondaryEntries) ('Secondary / Skin (3-Shade)', e),
+      for (final e in shades.singleEntries) ('Single Color', e),
+      for (final e in shades.newEntries) ('New Color', e),
+    ];
+
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(28),
         build: (context) => [
-          // Top Banner
           pw.Container(
             padding: const pw.EdgeInsets.all(16),
             decoration: pw.BoxDecoration(
@@ -113,7 +325,6 @@ class ReportExporter {
           ),
           pw.SizedBox(height: 16),
 
-          // Preview + Executive Metrics Row
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
@@ -189,7 +400,6 @@ class ReportExporter {
           ),
           pw.SizedBox(height: 18),
 
-          // Yarn Palette Breakdown Heading
           pw.Text(
             'Yarn Color Palette Breakdown',
             style: pw.TextStyle(
@@ -252,6 +462,62 @@ class ReportExporter {
                 ),
             ],
           ),
+
+          if (allShadeRows.isNotEmpty) ...[
+            pw.SizedBox(height: 18),
+            pw.Text(
+              'Shade Families Breakdown (Main 7-Shade, Secondary & Skin Tones, Single)',
+              style: pw.TextStyle(
+                fontSize: 12,
+                fontWeight: pw.FontWeight.bold,
+                color: headerColor,
+              ),
+            ),
+            pw.SizedBox(height: 8),
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+              columnWidths: {
+                0: const pw.FixedColumnWidth(26),
+                1: const pw.FlexColumnWidth(1.6),
+                2: const pw.FlexColumnWidth(2.0),
+                3: const pw.FixedColumnWidth(46),
+                4: const pw.FixedColumnWidth(62),
+              },
+              children: [
+                pw.TableRow(
+                  decoration: pw.BoxDecoration(color: headerColor),
+                  children: [
+                    _th(''),
+                    _th('Category'),
+                    _th('Shade Family'),
+                    _th('Share'),
+                    _th('Knots'),
+                  ],
+                ),
+                for (final row in allShadeRows)
+                  pw.TableRow(
+                    children: [
+                      pw.Padding(
+                        padding: const pw.EdgeInsets.all(4),
+                        child: pw.Container(
+                          width: 14,
+                          height: 14,
+                          decoration: pw.BoxDecoration(
+                            color: PdfColor.fromInt(row.$2.argb),
+                            border: pw.Border.all(color: PdfColors.grey600, width: 0.5),
+                            borderRadius: pw.BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      _td(row.$1),
+                      _td(row.$2.localizedLabel('en'), bold: true),
+                      _td('${row.$2.percentage.toStringAsFixed(1)}%'),
+                      _td('${row.$2.knotCount}'),
+                    ],
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

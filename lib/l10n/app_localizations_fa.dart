@@ -34,7 +34,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get loadImage => 'انتخاب تصویر';
 
   @override
-  String get loadSample => 'نمونه لچک و ترنج';
+  String get loadSample => 'نمونه‌های آماده';
 
   @override
   String get exportFiles => 'خروجی برای دستگاه';
@@ -59,7 +59,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get dropOrPickImage => 'انتخاب تصویر (PNG, JPG, BMP, WebP)';
 
   @override
-  String get trySamplePattern => 'بارگذاری نمونه فرش ایرانی';
+  String get trySamplePattern => 'گالری نمونه‌های آماده (۶ طرح)';
 
   @override
   String get deviceMode => 'نوع دستگاه فرشبافی';

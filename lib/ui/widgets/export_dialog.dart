@@ -23,10 +23,14 @@ class _ExportDialogState extends State<ExportDialog> {
     setState(() => _busyFormat = format);
 
     final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
     final messenger = ScaffoldMessenger.of(context);
 
     try {
-      final outcome = await widget.controller.exportFile(format);
+      final outcome = await widget.controller.exportFile(
+        format,
+        languageCode: langCode,
+      );
       if (!mounted) return;
       if (outcome.saved) {
         messenger.showSnackBar(
@@ -168,6 +172,15 @@ class _ExportDialogState extends State<ExportDialog> {
                 busy: _busyFormat == ExportFormatType.pdfReport,
                 disabled: _busyFormat != null,
                 onTap: () => _handleExport(ExportFormatType.pdfReport),
+              ),
+              _ExportItemTile(
+                format: ExportFormatType.htmlReport,
+                title: '${l10n.reportTitle} (HTML / Print)',
+                description: l10n.expPdfReportDesc,
+                badge: 'HTML',
+                busy: _busyFormat == ExportFormatType.htmlReport,
+                disabled: _busyFormat != null,
+                onTap: () => _handleExport(ExportFormatType.htmlReport),
               ),
               _ExportItemTile(
                 format: ExportFormatType.jsonReport,

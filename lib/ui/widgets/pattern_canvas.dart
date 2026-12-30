@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -6,15 +8,41 @@ import '../../models/carpet_pattern_result.dart';
 import '../../models/grid_style_config.dart';
 import '../../services/color_science.dart';
 import '../../state/studio_controller.dart';
+import '../../services/sample_pattern_generator.dart';
 import 'image_crop_dialog.dart';
+import 'sample_gallery_dialog.dart';
 
-class PatternCanvas extends StatelessWidget {
+class PatternCanvas extends StatefulWidget {
   const PatternCanvas({
     super.key,
     required this.controller,
   });
 
   final StudioController controller;
+
+  @override
+  State<PatternCanvas> createState() => _PatternCanvasState();
+}
+
+class _PatternCanvasState extends State<PatternCanvas> {
+  StudioController get controller => widget.controller;
+
+  bool _isPanTool = false;
+  bool _isDraggingPan = false;
+  ({int col, int row})? _hoveredKnot;
+
+  MouseCursor _resolveCanvasCursor() {
+    final canPan = !controller.isKnotEditorMode || _isPanTool;
+    if (canPan) {
+      return _isDraggingPan
+          ? SystemMouseCursors.grabbing
+          : SystemMouseCursors.grab;
+    }
+    if (controller.isEyedropperActive) {
+      return SystemMouseCursors.precise;
+    }
+    return SystemMouseCursors.cell;
+  }
 
   Future<void> _openCropDialog(BuildContext context) async {
     final bytes = controller.sourceBytes;
@@ -282,7 +310,15 @@ class PatternCanvas extends StatelessWidget {
           _KnotEditorToolbar(
             controller: controller,
             result: res,
-            onAddCustomYarn: () => _openAddYarnColorDialog(context),
+            isPanTool: _isPanTool,
+            onTogglePanTool: (v) => setState(() => _isPanTool = v),
+            onBrushPicked: () {
+              if (_isPanTool) setState(() => _isPanTool = false);
+            },
+            onAddCustomYarn: () {
+              if (_isPanTool) setState(() => _isPanTool = false);
+              _openAddYarnColorDialog(context);
+            },
           ),
 
         // Customizable 10x10 Outer Frame & Inner Sub-Row Grid Styling Bar
@@ -334,8 +370,18 @@ class PatternCanvas extends StatelessWidget {
             child: Center(
               child: InteractiveViewer(
                 minScale: 0.6,
-                maxScale: 14.0,
-                panEnabled: !controller.isKnotEditorMode,
+                maxScale: 24.0,
+                panEnabled: !controller.isKnotEditorMode || _isPanTool,
+                onInteractionStart: (_) {
+                  if (!controller.isKnotEditorMode || _isPanTool) {
+                    setState(() => _isDraggingPan = true);
+                  }
+                },
+                onInteractionEnd: (_) {
+                  if (_isDraggingPan) {
+                    setState(() => _isDraggingPan = false);
+                  }
+                },
                 boundaryMargin: const EdgeInsets.all(60),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -343,48 +389,91 @@ class PatternCanvas extends StatelessWidget {
                     aspectRatio: res.gridWidth / res.gridHeight,
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        return GestureDetector(
-                          onTapDown: (details) {
-                            final nx =
-                                details.localPosition.dx / constraints.maxWidth;
-                            final ny =
-                                details.localPosition.dy / constraints.maxHeight;
-                            controller.paintOrInspectAtNormalized(nx, ny);
+                        final isPaintingActive =
+                            controller.isKnotEditorMode && !_isPanTool;
+                        return MouseRegion(
+                          cursor: _resolveCanvasCursor(),
+                          onHover: (event) {
+                            if (!isPaintingActive) return;
+                            final col = (event.localPosition.dx /
+                                    constraints.maxWidth *
+                                    res.gridWidth)
+                                .floor()
+                                .clamp(0, res.gridWidth - 1);
+                            final row = (event.localPosition.dy /
+                                    constraints.maxHeight *
+                                    res.gridHeight)
+                                .floor()
+                                .clamp(0, res.gridHeight - 1);
+                            if (_hoveredKnot?.col != col ||
+                                _hoveredKnot?.row != row) {
+                              setState(
+                                () => _hoveredKnot = (col: col, row: row),
+                              );
+                            }
                           },
-                          onPanStart: controller.isKnotEditorMode
-                              ? (details) {
-                                  controller.beginPaintStroke();
-                                  final nx = details.localPosition.dx /
-                                      constraints.maxWidth;
-                                  final ny = details.localPosition.dy /
-                                      constraints.maxHeight;
-                                  controller.paintOrInspectAtNormalized(
-                                    nx,
-                                    ny,
-                                    isDrag: true,
-                                  );
-                                }
-                              : null,
-                          onPanUpdate: controller.isKnotEditorMode
-                              ? (details) {
-                                  final nx = details.localPosition.dx /
-                                      constraints.maxWidth;
-                                  final ny = details.localPosition.dy /
-                                      constraints.maxHeight;
-                                  controller.paintOrInspectAtNormalized(
-                                    nx,
-                                    ny,
-                                    isDrag: true,
-                                  );
-                                }
-                              : null,
-                          onPanEnd: controller.isKnotEditorMode
-                              ? (_) => controller.endPaintStroke()
-                              : null,
-                          child: MouseRegion(
-                            cursor: controller.isKnotEditorMode
-                                ? SystemMouseCursors.precise
-                                : SystemMouseCursors.click,
+                          onExit: (_) {
+                            if (_hoveredKnot != null) {
+                              setState(() => _hoveredKnot = null);
+                            }
+                          },
+                          child: GestureDetector(
+                            onTapDown: isPaintingActive ||
+                                    !controller.isKnotEditorMode
+                                ? (details) {
+                                    final nx = details.localPosition.dx /
+                                        constraints.maxWidth;
+                                    final ny = details.localPosition.dy /
+                                        constraints.maxHeight;
+                                    controller.paintOrInspectAtNormalized(
+                                      nx,
+                                      ny,
+                                    );
+                                  }
+                                : null,
+                            onPanStart: isPaintingActive
+                                ? (details) {
+                                    controller.beginPaintStroke();
+                                    final nx = details.localPosition.dx /
+                                        constraints.maxWidth;
+                                    final ny = details.localPosition.dy /
+                                        constraints.maxHeight;
+                                    controller.paintOrInspectAtNormalized(
+                                      nx,
+                                      ny,
+                                      isDrag: true,
+                                    );
+                                  }
+                                : null,
+                            onPanUpdate: isPaintingActive
+                                ? (details) {
+                                    final nx = details.localPosition.dx /
+                                        constraints.maxWidth;
+                                    final ny = details.localPosition.dy /
+                                        constraints.maxHeight;
+                                    final col = (nx * res.gridWidth)
+                                        .floor()
+                                        .clamp(0, res.gridWidth - 1);
+                                    final row = (ny * res.gridHeight)
+                                        .floor()
+                                        .clamp(0, res.gridHeight - 1);
+                                    if (_hoveredKnot?.col != col ||
+                                        _hoveredKnot?.row != row) {
+                                      setState(
+                                        () =>
+                                            _hoveredKnot = (col: col, row: row),
+                                      );
+                                    }
+                                    controller.paintOrInspectAtNormalized(
+                                      nx,
+                                      ny,
+                                      isDrag: true,
+                                    );
+                                  }
+                                : null,
+                            onPanEnd: isPaintingActive
+                                ? (_) => controller.endPaintStroke()
+                                : null,
                             child: Container(
                               decoration: BoxDecoration(
                                 boxShadow: [
@@ -411,6 +500,32 @@ class PatternCanvas extends StatelessWidget {
                                           cols: res.gridWidth,
                                           rows: res.gridHeight,
                                           style: controller.gridStyle,
+                                        ),
+                                      ),
+                                    ),
+                                  if (isPaintingActive &&
+                                      _hoveredKnot != null &&
+                                      controller.viewMode ==
+                                          CanvasViewMode.quantized)
+                                    IgnorePointer(
+                                      child: CustomPaint(
+                                        painter: _HoverKnotPreviewPainter(
+                                          cols: res.gridWidth,
+                                          rows: res.gridHeight,
+                                          col: _hoveredKnot!.col,
+                                          row: _hoveredKnot!.row,
+                                          previewColor: controller
+                                                  .isEyedropperActive
+                                              ? null
+                                              : Color(
+                                                  res.paletteArgb[controller
+                                                      .selectedBrushIndex
+                                                      .clamp(
+                                                        0,
+                                                        res.paletteArgb.length -
+                                                            1,
+                                                      )],
+                                                ),
                                         ),
                                       ),
                                     ),
@@ -520,11 +635,17 @@ class _KnotEditorToolbar extends StatelessWidget {
   const _KnotEditorToolbar({
     required this.controller,
     required this.result,
+    required this.isPanTool,
+    required this.onTogglePanTool,
+    required this.onBrushPicked,
     required this.onAddCustomYarn,
   });
 
   final StudioController controller;
   final CarpetPatternResult result;
+  final bool isPanTool;
+  final ValueChanged<bool> onTogglePanTool;
+  final VoidCallback onBrushPicked;
   final VoidCallback onAddCustomYarn;
 
   @override
@@ -552,6 +673,7 @@ class _KnotEditorToolbar extends StatelessWidget {
               // Yarn palette brush swatches
               ...List.generate(result.paletteArgb.length, (i) {
                 final selected =
+                    !isPanTool &&
                     !controller.isEyedropperActive &&
                     controller.selectedBrushIndex == i;
                 final code = 'C${(i + 1).toString().padLeft(2, '0')}';
@@ -559,7 +681,10 @@ class _KnotEditorToolbar extends StatelessWidget {
                   message: code,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(6),
-                    onTap: () => controller.selectBrushPaletteIndex(i),
+                    onTap: () {
+                      onBrushPicked();
+                      controller.selectBrushPaletteIndex(i);
+                    },
                     child: Container(
                       width: 26,
                       height: 26,
@@ -602,10 +727,22 @@ class _KnotEditorToolbar extends StatelessWidget {
               const SizedBox(width: 6),
               FilterChip(
                 visualDensity: VisualDensity.compact,
-                selected: controller.isEyedropperActive,
+                selected: !isPanTool && controller.isEyedropperActive,
                 label: Text(l10n.eyedropper),
                 avatar: const Icon(Icons.colorize_rounded, size: 15),
-                onSelected: controller.setEyedropperActive,
+                onSelected: (v) {
+                  if (v) onTogglePanTool(false);
+                  controller.setEyedropperActive(v);
+                },
+              ),
+              FilterChip(
+                visualDensity: VisualDensity.compact,
+                selected: isPanTool,
+                label: const Icon(Icons.pan_tool_outlined, size: 16),
+                onSelected: (v) {
+                  if (v) controller.setEyedropperActive(false);
+                  onTogglePanTool(v);
+                },
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
@@ -854,31 +991,48 @@ class _KnotStatusFooter extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              DropdownButtonHideUnderline(
-                child: DropdownButton<DimensionUnit>(
-                  isDense: true,
-                  value: controller.dimensionUnit,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: DimensionUnit.cm,
-                      child: Text(l10n.cmUnit),
-                    ),
-                    DropdownMenuItem(
-                      value: DimensionUnit.mm,
-                      child: Text(l10n.unitMm),
-                    ),
-                    DropdownMenuItem(
-                      value: DimensionUnit.px,
-                      child: Text(l10n.unitPx),
-                    ),
+              Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                ),
+                padding: const EdgeInsets.all(2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final entry in [
+                      (DimensionUnit.cm, l10n.cmUnit),
+                      (DimensionUnit.mm, l10n.unitMm),
+                      (DimensionUnit.px, l10n.unitPx),
+                    ])
+                      InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () => controller.setDimensionUnit(entry.$1),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 120),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: controller.dimensionUnit == entry.$1
+                                ? theme.colorScheme.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            entry.$2,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: controller.dimensionUnit == entry.$1
+                                  ? theme.colorScheme.onPrimary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
-                  onChanged: (u) {
-                    if (u != null) controller.setDimensionUnit(u);
-                  },
                 ),
               ),
             ],
@@ -989,10 +1143,43 @@ class _EmptyStudioState extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
-                    onPressed: controller.loadSamplePattern,
+                    onPressed: () async {
+                      final selected = await showDialog<SamplePatternType>(
+                        context: context,
+                        builder: (_) => const SampleGalleryDialog(),
+                      );
+                      if (selected != null) {
+                        await controller.loadSamplePattern(selected);
+                      }
+                    },
                     icon: const Icon(Icons.auto_awesome_mosaic_outlined),
                     label: Text(l10n.trySamplePattern),
                   ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: SamplePatternGenerator.catalog.map((spec) {
+                    final lang = Localizations.localeOf(context).languageCode;
+                    return ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      avatar: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: Color(spec.accentColors.first),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      label: Text(
+                        spec.localizedTitle(lang),
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      onPressed: () => controller.loadSamplePattern(spec.type),
+                    );
+                  }).toList(),
                 ),
               ],
             ),
@@ -1070,17 +1257,22 @@ class _KnotGridPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final stepX = size.width / cols;
     final stepY = size.height / rows;
+    final minStep = math.min(stepX, stepY);
+
+    // Keep inner 1x1 sub-row/sub-column lines always visible while preventing
+    // them from completely covering knot cells on high-density patterns.
+    final maxSafeInnerStroke = math.max(0.22, minStep * 0.42);
+    final effectiveInnerStroke =
+        (style.innerThickness * 0.45).clamp(0.18, maxSafeInnerStroke);
 
     final minorPaint = Paint()
-      ..color = style.innerColor.withValues(alpha: 0.65)
-      ..strokeWidth = style.innerThickness.clamp(0.2, 3.0);
+      ..color = style.innerColor.withValues(alpha: 0.85)
+      ..strokeWidth = effectiveInnerStroke;
     final majorPaint = Paint()
-      ..color = style.outerColor.withValues(alpha: 0.92)
+      ..color = style.outerColor.withValues(alpha: 0.95)
       ..strokeWidth = style.outerThickness.clamp(0.5, 5.0);
 
-    final drawMinor = style.showInnerLines && stepX >= 3.2 && stepY >= 3.2;
-
-    if (drawMinor) {
+    if (style.showInnerLines) {
       for (var x = 1; x < cols; x++) {
         if (x % 10 == 0) continue;
         final px = x * stepX;
@@ -1130,29 +1322,89 @@ class _SelectedKnotHighlightPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cellW = size.width / cols;
     final cellH = size.height / rows;
-    final rect = Rect.fromLTWH(
+    final minCell = math.min(cellW, cellH);
+
+    // Exact 1-knot (smallest gereh) bounding rectangle with inward-inset strokes
+    // so the selection frame never bleeds onto adjacent knots at any grid density or zoom.
+    final cellRect = Rect.fromLTWH(
       knot.colZeroBased * cellW,
       knot.rowFromTop * cellH,
       cellW,
       cellH,
     );
 
+    final outerWidth = (minCell * 0.24).clamp(0.16, 1.4);
+    final innerWidth = (minCell * 0.14).clamp(0.10, 0.85);
+
+    final outerRect = cellRect.deflate(math.min(outerWidth / 2, minCell * 0.25));
+    final innerRect = cellRect.deflate(math.min(innerWidth / 2, minCell * 0.25));
+
     final outerStroke = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6;
+      ..strokeWidth = outerWidth;
     final innerStroke = Paint()
       ..color = const Color(0xFFFF1744)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
+      ..strokeWidth = innerWidth;
 
-    canvas.drawRect(rect, outerStroke);
-    canvas.drawRect(rect, innerStroke);
+    canvas.drawRect(outerRect, outerStroke);
+    canvas.drawRect(innerRect, innerStroke);
   }
 
   @override
   bool shouldRepaint(_SelectedKnotHighlightPainter oldDelegate) =>
       oldDelegate.knot != knot ||
+      oldDelegate.cols != cols ||
+      oldDelegate.rows != rows;
+}
+
+class _HoverKnotPreviewPainter extends CustomPainter {
+  _HoverKnotPreviewPainter({
+    required this.cols,
+    required this.rows,
+    required this.col,
+    required this.row,
+    required this.previewColor,
+  });
+
+  final int cols;
+  final int rows;
+  final int col;
+  final int row;
+  final Color? previewColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cellW = size.width / cols;
+    final cellH = size.height / rows;
+    final minCell = math.min(cellW, cellH);
+
+    final cellRect = Rect.fromLTWH(col * cellW, row * cellH, cellW, cellH);
+
+    if (previewColor != null) {
+      canvas.drawRect(
+        cellRect,
+        Paint()..color = previewColor!.withValues(alpha: 0.72),
+      );
+    }
+
+    final borderWidth = (minCell * 0.16).clamp(0.14, 1.0);
+    final insetRect = cellRect.deflate(math.min(borderWidth / 2, minCell * 0.2));
+    canvas.drawRect(
+      insetRect,
+      Paint()
+        ..color = Colors.amberAccent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = borderWidth,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HoverKnotPreviewPainter oldDelegate) =>
+      oldDelegate.col != col ||
+      oldDelegate.row != row ||
+      oldDelegate.previewColor != previewColor ||
       oldDelegate.cols != cols ||
       oldDelegate.rows != rows;
 }

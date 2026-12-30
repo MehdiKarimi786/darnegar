@@ -21,10 +21,8 @@ class GridPngEncoder {
     final cellSize = maxDim <= 120
         ? 10
         : maxDim <= 240
-            ? 6
-            : maxDim <= 360
-                ? 4
-                : 3;
+            ? 7
+            : 5;
 
     const margin = 20;
     const legendHeight = 56;
@@ -78,7 +76,7 @@ class GridPngEncoder {
     final outerPx = math.max(1, style.outerThickness.round()).clamp(1, 5);
 
     // 1. Draw inner 1x1 sub-row / sub-column lines
-    if (style.showInnerLines && cellSize >= 4) {
+    if (style.showInnerLines) {
       for (var x = 1; x < gw; x++) {
         if (x % 10 == 0) continue;
         final px = margin + x * cellSize;

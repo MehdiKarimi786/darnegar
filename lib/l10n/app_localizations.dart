@@ -158,7 +158,7 @@ abstract class AppLocalizations {
   /// No description provided for @loadSample.
   ///
   /// In en, this message translates to:
-  /// **'Persian Sample'**
+  /// **'Sample Gallery'**
   String get loadSample;
 
   /// No description provided for @exportFiles.
@@ -206,7 +206,7 @@ abstract class AppLocalizations {
   /// No description provided for @trySamplePattern.
   ///
   /// In en, this message translates to:
-  /// **'Load Persian Medallion Sample'**
+  /// **'Browse 6 Prepared Samples'**
   String get trySamplePattern;
 
   /// No description provided for @deviceMode.

@@ -176,6 +176,25 @@ void main() {
       final pdfBytes = await ReportExporter.exportPdfReport(result);
       expect(pdfBytes.length, greaterThan(500));
       expect(utf8.decode(pdfBytes.sublist(0, 4)), '%PDF');
+
+      // HTML Report (RTL Persian with embedded preview & Shade Families)
+      final htmlStr = utf8.decode(
+        ReportExporter.exportHtmlReport(result, languageCode: 'fa'),
+      );
+      expect(htmlStr, contains('dir="rtl"'));
+      expect(htmlStr, contains('data:image/png;base64,'));
+      expect(htmlStr, contains('دارنگار'));
+
+      // All 6 prepared sample patterns generate valid PNG images
+      for (final spec in SamplePatternGenerator.catalog) {
+        final png = SamplePatternGenerator.generatePng(
+          spec.type,
+          width: 80,
+          height: 80,
+        );
+        expect(png.length, greaterThan(100));
+        expect(png[0], 0x89);
+      }
     });
 
     test('supports per-knot painting with undo/redo and image cropping with reset', () async {

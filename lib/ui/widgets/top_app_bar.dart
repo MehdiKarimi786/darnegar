@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/locale/app_locale_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/sample_pattern_generator.dart';
 import '../../state/studio_controller.dart';
+import 'sample_gallery_dialog.dart';
 
 class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
   const DarNegarTopBar({
@@ -93,7 +95,15 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
           TextButton.icon(
             onPressed: studioController.isProcessing
                 ? null
-                : studioController.loadSamplePattern,
+                : () async {
+                    final selected = await showDialog<SamplePatternType>(
+                      context: context,
+                      builder: (_) => const SampleGalleryDialog(),
+                    );
+                    if (selected != null) {
+                      await studioController.loadSamplePattern(selected);
+                    }
+                  },
             style: TextButton.styleFrom(
               foregroundColor: const Color(0xFFF3D28B),
             ),

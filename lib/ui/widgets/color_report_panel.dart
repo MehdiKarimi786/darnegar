@@ -24,8 +24,46 @@ class ColorReportPanel extends StatefulWidget {
 
 class _ColorReportPanelState extends State<ColorReportPanel> {
   int _activeTab = 0; // 0 = Yarn Telemetry, 1 = Shade Families
+  ExportFormatType? _exportingFormat;
 
   StudioController get controller => widget.controller;
+
+  Future<void> _saveReport(ExportFormatType format) async {
+    if (_exportingFormat != null) return;
+    setState(() => _exportingFormat = format);
+
+    final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      final outcome = await controller.exportFile(
+        format,
+        languageCode: langCode,
+      );
+      if (!mounted) return;
+      if (outcome.saved) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.exportSuccess(outcome.savedLocation ?? format.name),
+            ),
+          ),
+        );
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.exportCancelled)));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.exportFailed(e.toString()))),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportingFormat = null);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,6 +158,63 @@ class _ColorReportPanelState extends State<ColorReportPanel> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 10),
+
+        // Direct Save / Export Report Bar (HTML, PDF, CSV, JSON)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest
+                .withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+          ),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Icon(
+                Icons.file_download_outlined,
+                size: 16,
+                color: theme.colorScheme.primary,
+              ),
+              Text(
+                '${l10n.tabExport}:',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              for (final fmt in const [
+                (ExportFormatType.htmlReport, 'HTML'),
+                (ExportFormatType.pdfReport, 'PDF'),
+                (ExportFormatType.csvReport, 'CSV'),
+                (ExportFormatType.jsonReport, 'JSON'),
+              ])
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: _exportingFormat == fmt.$1
+                      ? const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  label: Text(
+                    fmt.$2,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  onPressed: _exportingFormat != null
+                      ? null
+                      : () => _saveReport(fmt.$1),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
 
