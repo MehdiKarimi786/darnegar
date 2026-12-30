@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,32 +11,19 @@ Future<ExportOutcome> saveBytesPlatform({
   required String mimeType,
   String? dialogTitle,
 }) async {
-  // On Android/iOS FilePicker.saveFile writes bytes directly when provided.
-  // On Windows/macOS/Linux it returns the destination file path.
-  if (Platform.isAndroid || Platform.isIOS) {
-    final result = await FilePicker.platform.saveFile(
-      dialogTitle: dialogTitle ?? fileName,
-      fileName: fileName,
-      bytes: bytes,
-    );
-    if (result == null) {
-      // Fallback to application documents directory if picker cancelled/unsupported
-      return const ExportOutcome(saved: false);
-    }
-    return ExportOutcome(saved: true, savedLocation: result);
-  }
-
-  final outputPath = await FilePicker.platform.saveFile(
+  final savedUri = await FilePicker.saveFile(
     dialogTitle: dialogTitle ?? fileName,
     fileName: fileName,
+    bytes: bytes,
+    mimeType: mimeType,
   );
-  if (outputPath == null || outputPath.isEmpty) {
+  if (savedUri == null) {
     return const ExportOutcome(saved: false);
   }
-
-  final file = File(outputPath);
-  await file.writeAsBytes(bytes, flush: true);
-  return ExportOutcome(saved: true, savedLocation: file.path);
+  final location = savedUri.scheme == 'file'
+      ? savedUri.toFilePath()
+      : savedUri.toString();
+  return ExportOutcome(saved: true, savedLocation: location);
 }
 
 Future<String> getFallbackExportsDir() async {

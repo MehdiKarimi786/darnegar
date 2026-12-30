@@ -121,14 +121,12 @@ class StudioController extends ChangeNotifier {
 
   Future<bool> pickImageFromDevice() async {
     try {
-      final picked = await FilePicker.platform.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.image,
-        withData: true,
       );
-      if (picked == null || picked.files.isEmpty) return false;
-      final file = picked.files.first;
-      final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty) return false;
+      if (file == null) return false;
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) return false;
 
       await loadImageBytes(bytes: bytes, fileName: file.name);
       return true;
