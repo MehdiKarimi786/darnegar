@@ -41,20 +41,18 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
             width: isNarrow ? 34 : 38,
             height: isNarrow ? 34 : 38,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [DarNegarTheme.madderCrimson, DarNegarTheme.saffronGold],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.25),
+                color: DarNegarTheme.saffronGold.withValues(alpha: 0.75),
+                width: 1.2,
               ),
             ),
-            child: Icon(
-              Icons.grid_on_rounded,
-              color: Colors.white,
-              size: isNarrow ? 20 : 22,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Image.asset(
+                'assets/images/darnegar_logo.png',
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           SizedBox(width: isNarrow ? 8 : 12),

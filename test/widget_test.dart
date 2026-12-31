@@ -138,13 +138,19 @@ void main() {
     final applyButton = find.text('پردازش نقشه');
     expect(applyButton, findsOneWidget);
 
+    // Tap Apply inside runAsync so compute() runs in the real isolate zone,
+    // and wait deterministically until processing completes (safe on slow CI).
     await tester.runAsync(() async {
       await tester.tap(applyButton);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final deadline = DateTime.now().add(const Duration(seconds: 15));
+      while (studioController.isProcessing && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
     });
+    expect(studioController.isProcessing, isFalse);
     await tester.pumpAndSettle();
 
-    // Should have automatically switched back to the Pattern tab (index 0)
+    // Automatically switched back to the Pattern tab (index 0)
     final navBarAfter = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(navBarAfter.selectedIndex, 0);
   });

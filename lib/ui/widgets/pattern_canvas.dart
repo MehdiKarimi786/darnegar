@@ -1145,21 +1145,28 @@ class _EmptyStudioState extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 72,
-                  height: 72,
+                  width: 84,
+                  height: 84,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        DarNegarTheme.lapisBlue,
-                        DarNegarTheme.madderCrimson,
-                      ],
-                    ),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: DarNegarTheme.saffronGold.withValues(alpha: 0.75),
+                      width: 1.6,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.14),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
                   ),
-                  child: const Icon(
-                    Icons.texture_rounded,
-                    color: Colors.white,
-                    size: 38,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      'assets/images/darnegar_logo.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),

@@ -146,26 +146,28 @@ class _AboutScreenState extends State<AboutScreen> {
                     child: Column(
                       children: [
                         Container(
-                          width: 72,
-                          height: 72,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [
-                                DarNegarTheme.lapisBlue,
-                                DarNegarTheme.madderCrimson,
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+                          width: 84,
+                          height: 84,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: DarNegarTheme.saffronGold
+                                  .withValues(alpha: 0.8),
+                              width: 1.8,
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.14),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                          child: const Text(
-                            'د',
-                            style: TextStyle(
-                              fontSize: 34,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset(
+                              'assets/images/darnegar_logo.png',
+                              fit: BoxFit.cover,
                             ),
                           ),
                         ),
