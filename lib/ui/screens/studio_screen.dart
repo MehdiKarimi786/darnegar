@@ -174,6 +174,10 @@ class _StudioScreenState extends State<StudioScreen> {
                       },
                       child: Text(l10n.loadSample),
                     ),
+                    TextButton(
+                      onPressed: widget.studioController.clearError,
+                      child: Text(l10n.close),
+                    ),
                   ],
                 ),
               Expanded(child: body),

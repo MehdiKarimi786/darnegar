@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/utils/file_exporter.dart';
+import '../core/utils/image_picker_helper.dart';
 import '../models/carpet_config.dart';
 import '../models/carpet_pattern_result.dart';
 import '../models/grid_style_config.dart';
@@ -111,6 +111,12 @@ class StudioController extends ChangeNotifier {
   bool get isProcessing => _isProcessing;
   String? get errorMessage => _errorMessage;
 
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Uint8List? get activeQuantizedPreviewPng {
     if (_result == null) return null;
     if (_isolatedPaletteIndex != null && _isolatedPreviewPng != null) {
@@ -121,14 +127,10 @@ class StudioController extends ChangeNotifier {
 
   Future<bool> pickImageFromDevice() async {
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.image,
-      );
-      if (file == null) return false;
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) return false;
+      final picked = await PlatformImagePicker.pickImage();
+      if (picked == null || picked.bytes.isEmpty) return false;
 
-      await loadImageBytes(bytes: bytes, fileName: file.name);
+      await loadImageBytes(bytes: picked.bytes, fileName: picked.name);
       return true;
     } catch (e) {
       _errorMessage = e.toString();
@@ -174,7 +176,16 @@ class StudioController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final decoded = img.decodeImage(bytes);
+      var effectiveBytes = bytes;
+      var decoded = img.decodeImage(effectiveBytes);
+      if (decoded == null) {
+        final transcoded =
+            await PlatformImagePicker.transcodeToPngFallback(bytes);
+        if (transcoded != null && transcoded.isNotEmpty) {
+          effectiveBytes = transcoded;
+          decoded = img.decodeImage(effectiveBytes);
+        }
+      }
       if (decoded == null) {
         _errorMessage = 'invalid_image';
         _isProcessing = false;
@@ -183,10 +194,10 @@ class StudioController extends ChangeNotifier {
       }
 
       if (!preserveOriginalUncropped) {
-        _originalUncroppedBytes = bytes;
+        _originalUncroppedBytes = effectiveBytes;
         _isCropped = false;
       }
-      _sourceBytes = bytes;
+      _sourceBytes = effectiveBytes;
       _sourceName = fileName;
       _sourceWidth = decoded.width;
       _sourceHeight = decoded.height;
