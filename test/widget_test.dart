@@ -94,4 +94,58 @@ void main() {
     );
     expect(find.text('Mehdi Karimi'), findsOneWidget);
   });
+
+  testWidgets('Mobile Settings sticky Apply switches automatically to Pattern tab', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final localeController = AppLocaleController();
+    final studioController = StudioController();
+    studioController.updateConfig(
+      const CarpetConfig(maxWorkingGridSide: 64, colorCount: 6),
+    );
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      DarNegarApp(
+        localeController: localeController,
+        studioController: studioController,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final sampleBytes = SamplePatternGenerator.generatePersianMedallionPng(
+      width: 64,
+      height: 80,
+    );
+    await tester.runAsync(() async {
+      await studioController.loadImageBytes(
+        bytes: sampleBytes,
+        fileName: 'mobile_test.png',
+      );
+    });
+    await tester.pumpAndSettle();
+
+    // Switch to Settings tab on mobile
+    await tester.tap(find.text('تنظیمات دستگاه'));
+    await tester.pumpAndSettle();
+
+    final navBarBefore = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBarBefore.selectedIndex, 1);
+
+    // Sticky Apply button should be visible immediately without scrolling
+    final applyButton = find.text('پردازش نقشه');
+    expect(applyButton, findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.tap(applyButton);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+
+    // Should have automatically switched back to the Pattern tab (index 0)
+    final navBarAfter = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(navBarAfter.selectedIndex, 0);
+  });
 }

@@ -305,6 +305,10 @@ class _PatternCanvasState extends State<PatternCanvas> {
           ),
         ),
 
+        // Reprocessing indicator bar (especially helpful after mobile Apply auto-switch)
+        if (controller.isProcessing)
+          const LinearProgressIndicator(minHeight: 3),
+
         // Knot Paint Editor Bar (visible when Knot Editor is active)
         if (controller.isKnotEditorMode)
           _KnotEditorToolbar(
@@ -1022,8 +1026,10 @@ class _KnotStatusFooter extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         alignment: WrapAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 '${_formattedDimensions(l10n)}  •  ${result.gridWidth}×${result.gridHeight}',
@@ -1032,7 +1038,6 @@ class _KnotStatusFooter extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(width: 8),
               Container(
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
@@ -1080,8 +1085,10 @@ class _KnotStatusFooter extends StatelessWidget {
             ],
           ),
           if (inspected != null && inspectedColor != null)
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   width: 14,
@@ -1092,7 +1099,6 @@ class _KnotStatusFooter extends StatelessWidget {
                     border: Border.all(color: Colors.black38),
                   ),
                 ),
-                const SizedBox(width: 6),
                 Text(
                   '${l10n.rowLabel} ${inspected.rowFromBottom} • '
                   '${l10n.colLabel} ${inspected.colFromLeft} • '

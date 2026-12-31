@@ -27,17 +27,19 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isCompact = MediaQuery.sizeOf(context).width < 720;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 720;
+    final isNarrow = screenWidth < 460;
 
     return AppBar(
       toolbarHeight: 64,
-      titleSpacing: 16,
+      titleSpacing: isCompact ? 10 : 16,
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: isNarrow ? 34 : 38,
+            height: isNarrow ? 34 : 38,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [DarNegarTheme.madderCrimson, DarNegarTheme.saffronGold],
@@ -49,9 +51,13 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
                 color: Colors.white.withValues(alpha: 0.25),
               ),
             ),
-            child: const Icon(Icons.grid_on_rounded, color: Colors.white, size: 22),
+            child: Icon(
+              Icons.grid_on_rounded,
+              color: Colors.white,
+              size: isNarrow ? 20 : 22,
+            ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: isNarrow ? 8 : 12),
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,8 +65,8 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 Text(
                   l10n.appTitle,
-                  style: const TextStyle(
-                    fontSize: 18,
+                  style: TextStyle(
+                    fontSize: isNarrow ? 16 : 18,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.2,
                   ),
@@ -113,6 +119,7 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
           const SizedBox(width: 6),
         ] else ...[
           IconButton(
+            visualDensity: isNarrow ? VisualDensity.compact : VisualDensity.standard,
             tooltip: l10n.loadImage,
             onPressed: studioController.isProcessing
                 ? null
@@ -124,9 +131,10 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
         // Export button
         if (studioController.result != null)
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: 6),
+            padding: EdgeInsetsDirectional.only(end: isNarrow ? 2 : 6),
             child: isCompact
                 ? IconButton(
+                    visualDensity: isNarrow ? VisualDensity.compact : VisualDensity.standard,
                     tooltip: l10n.exportFiles,
                     onPressed: onOpenExport,
                     icon: const Icon(Icons.file_download_outlined),
@@ -189,8 +197,11 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
               )
               .toList(),
           child: Container(
-            margin: const EdgeInsetsDirectional.only(end: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            margin: EdgeInsetsDirectional.only(end: isNarrow ? 2 : 6),
+            padding: EdgeInsets.symmetric(
+              horizontal: isNarrow ? 7 : 10,
+              vertical: 6,
+            ),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
@@ -198,13 +209,15 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.language_rounded, size: 17, color: Colors.white),
-                const SizedBox(width: 6),
+                const Icon(Icons.language_rounded, size: 16, color: Colors.white),
+                const SizedBox(width: 4),
                 Text(
-                  localeController.currentLanguage.nativeName,
+                  isNarrow
+                      ? localeController.locale.languageCode.toUpperCase()
+                      : localeController.currentLanguage.nativeName,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -215,6 +228,7 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
 
         // Theme toggle
         IconButton(
+          visualDensity: isNarrow ? VisualDensity.compact : VisualDensity.standard,
           tooltip: localeController.themeMode == ThemeMode.dark
               ? l10n.themeLight
               : l10n.themeDark,
@@ -227,6 +241,7 @@ class DarNegarTopBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         // About button
         IconButton(
+          visualDensity: isNarrow ? VisualDensity.compact : VisualDensity.standard,
           tooltip: l10n.aboutTitle,
           onPressed: onOpenAbout,
           icon: const Icon(Icons.info_outline_rounded),

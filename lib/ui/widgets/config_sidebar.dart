@@ -8,9 +8,11 @@ class ConfigSidebar extends StatelessWidget {
   const ConfigSidebar({
     super.key,
     required this.controller,
+    this.onApplied,
   });
 
   final StudioController controller;
+  final VoidCallback? onApplied;
 
   static const List<int> _shanehOptions = [500, 700, 1000, 1200, 1500];
   static const List<int> _tarakomOptions = [1000, 1500, 2100, 2550, 3000, 3600, 4500];
@@ -22,9 +24,12 @@ class ConfigSidebar extends StatelessWidget {
     final cfg = controller.config;
     final theme = Theme.of(context);
 
-    return ListView(
-      padding: const EdgeInsets.all(14),
+    return Column(
       children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
         // 1. Target Carpet Device
         _SectionCard(
           title: l10n.deviceMode,
@@ -314,35 +319,50 @@ class ConfigSidebar extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+            ],
+          ),
+        ),
 
-        // Apply & Reset Action Row
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: (!controller.hasImage || controller.isProcessing)
-                    ? null
-                    : controller.processCurrentImage,
-                icon: controller.isProcessing
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.auto_fix_high_rounded, size: 18),
-                label: Text(l10n.applyChanges),
+        // Sticky Apply & Reset Action Bar (always visible without scrolling)
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            border: Border(
+              top: BorderSide(color: theme.colorScheme.outlineVariant),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: (!controller.hasImage || controller.isProcessing)
+                      ? null
+                      : () {
+                          controller.processCurrentImage();
+                          onApplied?.call();
+                        },
+                  icon: controller.isProcessing
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.auto_fix_high_rounded, size: 18),
+                  label: Text(l10n.applyChanges),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton(
-              onPressed: controller.isProcessing ? null : controller.resetConfig,
-              child: Text(l10n.resetDefaults),
-            ),
-          ],
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed:
+                    controller.isProcessing ? null : controller.resetConfig,
+                child: Text(l10n.resetDefaults),
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -141,7 +141,10 @@ class _StudioScreenState extends State<StudioScreen> {
             index: _mobileTabIndex,
             children: [
               PatternCanvas(controller: widget.studioController),
-              ConfigSidebar(controller: widget.studioController),
+              ConfigSidebar(
+                controller: widget.studioController,
+                onApplied: () => setState(() => _mobileTabIndex = 0),
+              ),
               ColorReportPanel(controller: widget.studioController),
             ],
           );
@@ -171,6 +174,9 @@ class _StudioScreenState extends State<StudioScreen> {
                     TextButton(
                       onPressed: () {
                         widget.studioController.loadSamplePattern();
+                        if (!isDesktop && !isTablet) {
+                          setState(() => _mobileTabIndex = 0);
+                        }
                       },
                       child: Text(l10n.loadSample),
                     ),
